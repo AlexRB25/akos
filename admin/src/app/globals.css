@@ -1,0 +1,113 @@
+@import "tailwindcss";
+
+@theme inline {
+  /* Marca Akos: negro, rojo y blanco. */
+  --color-ink: #1d1d1b;
+  --color-paper: #f6f5f4;
+  --color-panel: #ffffff;
+  --color-line: #e6e3e0;
+  --color-muted: #6b6662;
+  --color-brand: #d0131a;
+  --color-brand-soft: #fde8e9;
+  --color-gold: #a16207;
+  --color-money: #15803d;
+  --color-warn: #b45309;
+  --color-warn-soft: #fef3c7;
+  --color-bad: #b91c1c;
+  --font-sans: var(--font-montserrat), system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+body {
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+}
+
+@layer base {
+  h1 {
+    @apply text-2xl font-bold tracking-tight;
+  }
+  h2 {
+    @apply text-lg font-semibold;
+  }
+}
+
+/* En la capa components, para que las utilidades de un elemento (bg-ink, p-0…) ganen. */
+@layer components {
+  .btn {
+    @apply inline-flex cursor-pointer items-center justify-center gap-2 rounded-full border border-line bg-panel px-4 py-2 text-sm font-semibold text-ink transition hover:bg-paper disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .btn-primary {
+    @apply border-brand bg-brand text-white hover:bg-brand hover:brightness-110;
+  }
+  .btn-dark {
+    @apply border-ink bg-ink text-white hover:bg-ink hover:brightness-125;
+  }
+  .btn-danger {
+    @apply border-bad/30 text-bad hover:bg-bad/5;
+  }
+  .btn-sm {
+    @apply px-3 py-1 text-xs;
+  }
+  .btn-lg {
+    @apply px-6 py-3 text-base;
+  }
+  .card {
+    @apply rounded-2xl border border-line bg-panel p-5;
+  }
+  .input {
+    @apply w-full rounded-xl border border-line bg-panel px-3 py-2 text-sm text-ink outline-none placeholder:text-muted/60 focus:border-brand;
+  }
+  .label {
+    @apply flex flex-col gap-1 text-xs font-medium text-muted;
+  }
+  .error {
+    @apply rounded-xl bg-bad/10 px-3 py-2 text-sm text-bad;
+  }
+  .notice {
+    @apply rounded-xl bg-warn-soft px-3 py-2 text-sm text-warn;
+  }
+  .success {
+    @apply rounded-xl bg-green-100 px-3 py-2 text-sm text-money;
+  }
+  .pill {
+    @apply inline-flex items-center gap-1 rounded-full bg-paper px-2.5 py-0.5 text-xs font-medium text-muted;
+  }
+  .pill-brand {
+    @apply bg-brand-soft text-brand;
+  }
+  .pill-gold {
+    @apply bg-amber-100 text-gold;
+  }
+  .pill-ok {
+    @apply bg-green-100 text-money;
+  }
+  .pill-warn {
+    @apply bg-warn-soft text-warn;
+  }
+  .pill-bad {
+    @apply bg-bad/10 text-bad;
+  }
+  .pill-dark {
+    @apply bg-ink text-white;
+  }
+  .chip {
+    @apply cursor-pointer rounded-xl border border-line bg-panel px-3 py-2 text-sm transition hover:border-ink/40;
+  }
+  .chip-on {
+    @apply border-brand bg-brand-soft text-brand;
+  }
+
+  .table {
+    @apply w-full text-left text-sm;
+  }
+  .table th {
+    @apply border-b border-line px-3 py-2 text-xs font-medium text-muted;
+  }
+  .table td {
+    @apply border-b border-line/70 px-3 py-2.5 align-middle;
+  }
+  .table .num {
+    @apply text-right tabular-nums;
+  }
+}

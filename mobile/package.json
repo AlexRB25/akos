@@ -1,0 +1,14 @@
+{
+  "name": "akos-mobile",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "usuario": "npm --workspace akos-usuario run start",
+    "profesional": "npm --workspace akos-profesional run start",
+    "typecheck": "npm --workspaces --if-present run typecheck",
+    "lint": "npm --workspaces --if-present run lint"
+  }
+}

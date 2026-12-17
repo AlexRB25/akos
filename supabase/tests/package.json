@@ -1,0 +1,7 @@
+{
+  "name": "akos-schema-tests",
+  "private": true,
+  "type": "module",
+  "scripts": { "test": "node schema.test.mjs ../schema.sql" },
+  "dependencies": { "@electric-sql/pglite": "*", "libpg-query": "*" }
+}

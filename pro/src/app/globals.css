@@ -1,0 +1,162 @@
+@import "tailwindcss";
+@import "leaflet/dist/leaflet.css";
+
+@theme inline {
+  --font-sans: var(--font-montserrat), system-ui, -apple-system, "Segoe UI", sans-serif;
+  /* Marca Akos: negro, rojo y blanco. */
+  --color-ink: #1d1d1b;
+  --color-ink-2: #2a2a27;
+  --color-paper: #f6f5f3;
+  --color-panel: #ffffff;
+  --color-line: #e5e3df;
+  --color-muted: #6b6a66;
+  --color-brand: #d0131a;
+  --color-brand-dark: #a80f15;
+  --color-brand-soft: #fde8e9;
+  --color-gold: #b7791f;
+  --color-money: #15803d;
+  --color-warn: #b45309;
+  --color-warn-soft: #fef3c7;
+  --color-bad: #b91c1c;
+}
+
+body {
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+}
+
+@layer base {
+  h1 {
+    @apply text-2xl font-extrabold tracking-tight;
+  }
+  h2 {
+    @apply text-lg font-bold;
+  }
+}
+
+/* En la capa components para que las utilidades del elemento (bg-ink, p-0…) ganen. */
+@layer components {
+  .btn {
+    @apply inline-flex cursor-pointer items-center justify-center gap-2 rounded-full border border-line bg-panel px-4 py-2 text-sm font-semibold text-ink transition hover:bg-paper disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .btn-primary {
+    @apply border-brand bg-brand text-white hover:border-brand-dark hover:bg-brand-dark;
+  }
+  .btn-dark {
+    @apply border-ink bg-ink text-white hover:bg-ink-2;
+  }
+  .btn-ghost-light {
+    @apply border-white/25 bg-transparent text-white hover:bg-white/10;
+  }
+  .btn-danger {
+    @apply border-bad/30 text-bad hover:bg-bad/5;
+  }
+  .btn-sm {
+    @apply px-3 py-1 text-xs;
+  }
+  .btn-lg {
+    @apply px-6 py-3 text-base;
+  }
+  .card {
+    @apply rounded-2xl border border-line bg-panel p-5;
+  }
+  .input {
+    @apply w-full rounded-xl border border-line bg-panel px-3 py-2 text-sm text-ink outline-none placeholder:text-muted/60 focus:border-brand;
+  }
+  .label {
+    @apply flex flex-col gap-1 text-xs font-semibold text-muted;
+  }
+  .error {
+    @apply rounded-xl bg-bad/10 px-3 py-2 text-sm text-bad;
+  }
+  .notice {
+    @apply rounded-xl bg-warn-soft px-3 py-2 text-sm text-warn;
+  }
+  .success {
+    @apply rounded-xl bg-green-100 px-3 py-2 text-sm text-money;
+  }
+  .pill {
+    @apply inline-flex items-center gap-1 rounded-full bg-paper px-2.5 py-0.5 text-xs font-semibold text-muted;
+  }
+  .pill-brand {
+    @apply bg-brand-soft text-brand;
+  }
+  .pill-dark {
+    @apply bg-ink text-white;
+  }
+  .pill-gold {
+    @apply bg-amber-100 text-gold;
+  }
+  .pill-ok {
+    @apply bg-green-100 text-money;
+  }
+  .pill-warn {
+    @apply bg-warn-soft text-warn;
+  }
+  .pill-bad {
+    @apply bg-bad/10 text-bad;
+  }
+  .chip {
+    @apply cursor-pointer rounded-xl border border-line bg-panel px-3 py-2 text-sm transition hover:border-ink/40;
+  }
+  .chip-on {
+    @apply border-brand bg-brand-soft text-brand;
+  }
+  .table {
+    @apply w-full text-left text-sm;
+  }
+  .table th {
+    @apply border-b border-line px-3 py-2 text-xs font-semibold text-muted;
+  }
+  .table td {
+    @apply border-b border-line/70 px-3 py-2.5 align-middle;
+  }
+}
+
+/* Marcadores del mapa (Leaflet divIcon). */
+.akos-pin {
+  background: none;
+  border: none;
+}
+.akos-pin span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50% 50% 50% 0;
+  transform: rotate(-45deg);
+  background: #1d1d1b;
+  border: 3px solid #fff;
+  box-shadow: 0 2px 6px rgb(0 0 0 / 0.35);
+}
+.akos-pin span i {
+  width: 8px;
+  height: 8px;
+  border-radius: 9999px;
+  background: #d0131a;
+}
+.akos-pin.featured span {
+  background: #d0131a;
+  width: 36px;
+  height: 36px;
+}
+.akos-pin.featured span i {
+  background: #fff;
+}
+.akos-pin.selected span {
+  outline: 3px solid #d0131a;
+  outline-offset: 2px;
+}
+.akos-me {
+  width: 16px;
+  height: 16px;
+  border-radius: 9999px;
+  background: #2563eb;
+  border: 3px solid #fff;
+  box-shadow: 0 0 0 4px rgb(37 99 235 / 0.25);
+}
+.leaflet-container {
+  font-family: var(--font-sans);
+}
