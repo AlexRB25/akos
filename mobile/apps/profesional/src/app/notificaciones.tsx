@@ -8,6 +8,7 @@ export default function Notifications() {
       onOpen={(url) => {
         if (url === "/profesional/agenda") router.push("/");
         else if (url === "/profesional/resenas") router.push("/resenas");
+        else if (url === "/profesional/perfil") router.push("/perfil");
       }}
     />
   );

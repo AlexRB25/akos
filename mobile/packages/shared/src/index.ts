@@ -3,6 +3,7 @@ export * from "./address";
 export * from "./catalog";
 export * from "./format";
 export * from "./location";
+export * from "./maps";
 export * from "./push";
 export * from "./screens";
 export * from "./session";

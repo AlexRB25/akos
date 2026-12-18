@@ -3,6 +3,7 @@
 import { BadgeCheck, ExternalLink, MapPin } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
+import { ProDocuments } from "@/components/Documents";
 import { ActionButton, Avatar, Empty, Modal, PageHeader, Spinner, Stars } from "@/components/ui";
 import { categoryFamily, categoryLabel, isPaying, loadCategories, loadPlans } from "@/lib/catalog";
 import { dateShort, dateTime, MODE_LABEL, money, minutes, one, PRICE_LABEL, STATUS_LABEL, STATUS_PILL, ymd } from "@/lib/format";
@@ -310,6 +311,7 @@ function ProDetail({ pro, cats, plans, onChanged, onClose }: { pro: Row; cats: C
             </a>
             <p className="mt-2 text-xs font-semibold text-muted uppercase">Categorías</p>
             <p>{pro.pro_categories.map((c) => categoryLabel(c.category_id, cats)).join(", ") || <span className="text-muted">Ninguna</span>}</p>
+            {pro.no_specialty && <p className="text-xs text-muted">Dice que su profesión no tiene especialidad.</p>}
             <p className="mt-2 text-xs font-semibold text-muted uppercase">Horario</p>
             <p className="text-muted">
               {hours.length
@@ -323,6 +325,11 @@ function ProDetail({ pro, cats, plans, onChanged, onClose }: { pro: Row; cats: C
                 : "Sin horario"}
             </p>
           </div>
+        </section>
+
+        <section>
+          <p className="mb-2 text-xs font-semibold text-muted uppercase">Documentos de verificación</p>
+          <ProDocuments proId={pro.id} onChanged={onChanged} />
         </section>
 
         {(pro.cover_path || photos.length > 0) && (

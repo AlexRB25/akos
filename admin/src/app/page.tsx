@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { DayBars, RankBars, StatTile } from "@/components/charts";
 import { PageHeader, Spinner } from "@/components/ui";
+import { loadPendingCounts } from "@/components/AdminShell";
 import { money } from "@/lib/format";
 import { dbError, supabase } from "@/lib/supabase";
 
@@ -32,8 +33,10 @@ type Stats = {
 export default function Overview() {
   const [stats, setStats] = useState<Stats | null>(null);
   const [error, setError] = useState("");
+  const [pending, setPending] = useState({ solicitudes: 0, verificacion: 0 });
 
   useEffect(() => {
+    loadPendingCounts().then(setPending);
     supabase()
       .rpc("admin_stats")
       .then(({ data, error }) => (error ? setError(dbError(error)) : setStats(data as Stats)));
@@ -78,6 +81,24 @@ export default function Overview() {
             </Link>
           }
           hint="De usuarios sobre perfiles o reseñas"
+        />
+        <StatTile
+          label="Documentos por revisar"
+          value={
+            <Link href="/verificacion" className={pending.verificacion ? "text-brand" : ""}>
+              {pending.verificacion}
+            </Link>
+          }
+          hint="Profesionales con documentos pendientes"
+        />
+        <StatTile
+          label="Solicitudes de profesión"
+          value={
+            <Link href="/solicitudes" className={pending.solicitudes ? "text-brand" : ""}>
+              {pending.solicitudes}
+            </Link>
+          }
+          hint="Profesiones o especialidades que pidieron agregar"
         />
       </div>
       <div className="mt-6 grid gap-4 lg:grid-cols-2">

@@ -1,11 +1,12 @@
 "use client";
 
-import { AlertCircle } from "lucide-react";
+import { AlertCircle, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { PageHeader, Spinner, Stars, Tabs } from "@/components/ui";
 import { addDays, dayLabel, money, ymd } from "@/lib/format";
 import { rpc } from "@/lib/pro";
+import { supabase } from "@/lib/supabase";
 import { useSession } from "@/lib/session";
 import type { ProStats } from "@/lib/types";
 
@@ -26,6 +27,18 @@ export default function Summary() {
   const [range, setRange] = useState<keyof typeof RANGES>("30");
   const [stats, setStats] = useState<ProStats | null>(null);
   const [error, setError] = useState("");
+  // Documentos de verificación vigentes (sin rechazados); null mientras carga.
+  const [docCount, setDocCount] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (!pro || pro.verified) return;
+    supabase()
+      .from("pro_documents")
+      .select("id", { count: "exact", head: true })
+      .eq("pro_id", pro.id)
+      .neq("status", "rechazado")
+      .then(({ count }) => setDocCount(count ?? 0));
+  }, [pro]);
 
   useEffect(() => {
     if (!pro) return;
@@ -54,6 +67,11 @@ export default function Summary() {
             Ver plan Pro
           </Link>
         </p>
+      )}
+      {!pro.verified && docCount === 0 && (
+        <Link href="/profesional/documentos" className="mb-4 flex items-center gap-2 rounded-2xl border border-brand bg-brand-soft px-4 py-3 text-sm font-semibold text-brand">
+          <ShieldCheck className="size-4" /> Sube la foto del titular y tu identificación para verificar tu perfil →
+        </Link>
       )}
       {error && <p className="error mb-4">{error}</p>}
       {stats && stats.pending_now > 0 && (

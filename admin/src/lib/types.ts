@@ -31,6 +31,8 @@ export type Category = {
   icon: string;
   sort: number;
   active: boolean;
+  /** Pide cédula o certificado (solo en categorías de nivel 1; las subcategorías lo heredan). */
+  requires_license: boolean;
   created_at: string;
 };
 
@@ -66,6 +68,8 @@ export type Pro = {
   plan: string;
   plan_until: string | null;
   verified: boolean;
+  /** Dijo «mi profesión no tiene especialidad» aunque su categoría tenga subcategorías. */
+  no_specialty: boolean;
   active: boolean;
   suspended: boolean;
   rating_avg: number;
@@ -133,4 +137,33 @@ export type Report = {
   status: "abierto" | "resuelto" | "descartado";
   admin_note: string;
   created_at: string;
+};
+
+/** «No encuentro mi profesión / especialidad». parent_id null = profesión nueva; con valor = especialidad de esa categoría. */
+export type CategoryRequest = {
+  id: string;
+  pro_id: string;
+  parent_id: string | null;
+  name: string;
+  note: string;
+  status: "pendiente" | "aprobada" | "rechazada";
+  category_id: string | null;
+  admin_note: string;
+  created_at: string;
+  resolved_at: string | null;
+};
+
+export type DocKind = "foto_titular" | "identificacion" | "cedula" | "certificado" | "otro";
+
+/** Documento de verificación en el bucket privado "docs". */
+export type ProDocument = {
+  id: string;
+  pro_id: string;
+  kind: DocKind;
+  label: string;
+  path: string;
+  status: "pendiente" | "aprobado" | "rechazado";
+  admin_note: string;
+  created_at: string;
+  reviewed_at: string | null;
 };

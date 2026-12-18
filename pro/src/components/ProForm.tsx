@@ -2,9 +2,11 @@
 
 import { useState, type ReactNode } from "react";
 import { CategoryPicker } from "./CategoryPicker";
+import { emptyProfession, ProfessionPicker, resolveProfession, type Profession, type ResolvedProfession } from "./ProfessionPicker";
 import { PickMap } from "./LeafletMap";
 import { LocationPicker, type Place } from "./LocationPicker";
 import { ActionButton } from "./ui";
+import { categoryById, useCategories } from "@/lib/catalog";
 import { MODE_LABEL } from "@/lib/format";
 import type { Mode, Pro } from "@/lib/types";
 
@@ -49,20 +51,45 @@ function Block({ title, hint, children }: { title: string; hint?: string; childr
   );
 }
 
-/** Datos del perfil profesional: se usa al crearlo y al editarlo. */
+/** Titular que se arma solo con las categorías: la primera especialidad ("Abogados · Familiar") o la primera categoría. */
+function headlineFrom(all: ReturnType<typeof useCategories>, ids: string[], fallback: string) {
+  const picked = ids.map((id) => categoryById(all, id)).filter((c) => c !== undefined);
+  const sub = picked.find((c) => c.parent_id);
+  if (sub) return `${categoryById(all, sub.parent_id)?.name ?? ""} · ${sub.name}`.replace(/^ · /, "").slice(0, 100);
+  return picked[0]?.name ?? fallback;
+}
+
+/**
+ * Datos del perfil profesional: se usa al crearlo y al editarlo.
+ * Al crear se elige UNA profesión con ProfessionPicker; al editar, las categorías donde aparece (varias)
+ * y `categoriesExtra` (solicitudes de profesión nueva). El titular (headline) ya no se escribe: se arma solo.
+ */
 export function ProForm({
   initial,
   initialCategories,
   submitLabel,
+  creating = false,
+  profession: controlledProfession,
+  onProfessionChange,
+  categoriesExtra,
   onSubmit,
 }: {
   initial: ProValues;
   initialCategories: string[];
   submitLabel: string;
-  onSubmit: (values: ProValues, categories: string[]) => Promise<void>;
+  creating?: boolean;
+  /** Profesión elegida al crear, guardada por quien usa el formulario (para no perderla al volver con «Atrás»). */
+  profession?: Profession;
+  onProfessionChange?: (value: Profession) => void;
+  categoriesExtra?: ReactNode;
+  onSubmit: (values: ProValues, categories: string[], profession: ResolvedProfession | null) => Promise<void>;
 }) {
+  const all = useCategories();
   const [v, setV] = useState<ProValues>(initial);
   const [cats, setCats] = useState<string[]>(initialCategories);
+  const [ownProfession, setOwnProfession] = useState<Profession>(controlledProfession ?? emptyProfession);
+  const profession = controlledProfession ?? ownProfession;
+  const setProfession = (value: Profession) => (onProfessionChange ? onProfessionChange(value) : setOwnProfession(value));
   const [saved, setSaved] = useState(false);
   const set = <K extends keyof ProValues>(key: K, value: ProValues[K]) => {
     setSaved(false);
@@ -104,10 +131,21 @@ export function ProForm({
           Nombre que verán tus clientes
           <input className="input" maxLength={80} value={v.name} onChange={text("name")} placeholder={v.kind === "persona" ? "Lic. Ana Pérez" : "Panadería La Espiga"} />
         </label>
-        <label className="label">
-          Titular (una línea)
-          <input className="input" maxLength={100} value={v.headline} onChange={text("headline")} placeholder="Abogada familiar con 10 años de experiencia" />
-        </label>
+        {creating ? (
+          <ProfessionPicker
+            value={profession}
+            onChange={(value) => {
+              setSaved(false);
+              setProfession(value);
+            }}
+          />
+        ) : (
+          headlineFrom(all, cats, v.headline) && (
+            <p className="text-sm text-muted">
+              Se muestra como: <span className="font-semibold text-ink">{headlineFrom(all, cats, v.headline)}</span> (sale de tus categorías)
+            </p>
+          )
+        )}
         <label className="label">
           Acerca de ti
           <textarea className="input min-h-28" maxLength={3000} value={v.about} onChange={text("about")} placeholder="Qué haces, cómo trabajas, zonas que cubres…" />
@@ -124,12 +162,18 @@ export function ProForm({
         </div>
       </Block>
 
-      <Block title="Categorías" hint="Elige dónde quieres aparecer. Puedes marcar varias categorías y especialidades.">
-        <CategoryPicker value={cats} onChange={(ids) => {
-            setSaved(false);
-            setCats(ids);
-          }} />
-      </Block>
+      {!creating && (
+        <Block title="Categorías" hint="Elige dónde quieres aparecer. Puedes marcar varias categorías y especialidades.">
+          <CategoryPicker
+            value={cats}
+            onChange={(ids) => {
+              setSaved(false);
+              setCats(ids);
+            }}
+          />
+          {categoriesExtra}
+        </Block>
+      )}
 
       <Block title="Ubicación" hint="Tu punto en el mapa. Busca tu dirección o toca el mapa para mover el pin.">
         <LocationPicker value={point ? { label: v.address || "Punto elegido", ...point } : null} onChange={(place) => void locate(place)} />
@@ -209,9 +253,15 @@ export function ProForm({
           className="btn btn-primary btn-lg"
           onAction={async () => {
             if (v.name.trim().length < 2) throw new Error("Escribe tu nombre o el de tu negocio.");
-            if (!point) throw new Error("Marca tu ubicación en el mapa.");
-            if (!cats.length) throw new Error("Elige al menos una categoría.");
-            await onSubmit(v, cats);
+            if (creating) {
+              const resolved = resolveProfession(all, profession);
+              if ("error" in resolved) throw new Error(resolved.error);
+              if (!point) throw new Error("Marca tu ubicación en el mapa.");
+              await onSubmit({ ...v, headline: resolved.headline }, resolved.categoryIds, resolved);
+            } else {
+              if (!point) throw new Error("Marca tu ubicación en el mapa.");
+              await onSubmit({ ...v, headline: headlineFrom(all, cats, v.headline) }, cats, null);
+            }
             setSaved(true);
           }}
         >

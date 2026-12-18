@@ -10,3 +10,8 @@ out/
 !.env.example
 .DS_Store
 supabase/tests/node_modules
+
+# Carpetas nativas que genera expo prebuild al compilar (tools/compilar.sh)
+mobile/apps/*/android/
+mobile/apps/*/ios/
+mobile/tools/ultima-compilacion.log

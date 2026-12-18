@@ -218,5 +218,47 @@ await as(P, `update pros set modes = '{local}' where id = $1`, [pPro.id]);
 const sv = await su(`select name, modes from services where pro_id = $1 order by name`, [pPro.id]);
 check(sv.every((s) => s.modes.join() === 'local'), 'servicios siguen los modos del perfil');
 
+
+// Profesión: solicitudes de profesión/especialidad nueva
+const salud = await cat('salud'), medico = await cat('medico-general');
+check((await as(P, `select needs_license($1::uuid[]) n`, [[medico]]))[0].n === true && (await as(P, `select needs_license($1::uuid[]) n`, [[resid]]))[0].n === false, 'needs_license hereda de la categoría');
+const [rq1] = await as(P, `insert into category_requests (pro_id, name, note, status) values ($1, ' Reparación de celulares ', 'Arreglo celulares', 'aprobada') returning *`, [pPro.id]);
+check(rq1.status === 'pendiente' && rq1.name === 'Reparación de celulares', 'solicitud entra pendiente');
+check(await err(P, `insert into category_requests (pro_id, name) values ($1, 'Reparación de celulares')`, [pPro.id]), 'no repite solicitud pendiente');
+check(await err(C, `insert into category_requests (pro_id, name) values ($1, 'Hack')`, [pPro.id]), 'solicitud ajena');
+check(await err(P, `insert into category_requests (pro_id, parent_id, name) values ($1, $2, 'Sub de sub')`, [pPro.id, penal], /especialidad/), 'especialidad bajo subcategoría rechazada');
+const [rq2] = await as(Q, `insert into category_requests (pro_id, parent_id, name) values ($1, $2, 'Agrario') returning *`, [qPro.id, abog]);
+check((await as(Q, `select * from category_requests`)).length === 1, 'cada quien ve sus solicitudes');
+check(await err(P, `select resolve_category_request($1, true)`, [rq1.id], /permiso/), 'solo admin resuelve');
+const newCat = (await as(A, `select resolve_category_request($1, true) c`, [rq1.id]))[0].c;
+const nc = (await su(`select slug, parent_id from categories where id = $1`, [newCat]))[0];
+check(nc.slug === 'reparacion-de-celulares' && nc.parent_id === null, 'admin crea profesión nueva ' + JSON.stringify(nc));
+check((await su(`select count(*)::int n from pro_categories where pro_id = $1 and category_id = $2`, [pPro.id, newCat]))[0].n === 1, 'el profesional queda en la nueva');
+check((await su(`select count(*)::int n from notifications where user_id = $1 and title = 'Ya agregamos tu profesión'`, [P]))[0].n === 1, 'aviso al aprobar');
+check(await err(A, `select resolve_category_request($1, true)`, [rq1.id], /resolvi/), 'no se resuelve dos veces');
+const [rq3] = await as(Q, `insert into category_requests (pro_id, parent_id, name) values ($1, $2, 'Defensa penal') returning *`, [qPro.id, abog]);
+check((await as(A, `select resolve_category_request($1, true, $2) c`, [rq3.id, penal]))[0].c === penal, 'admin junta con una que existe');
+await as(A, `select resolve_category_request($1, false, null, null, 'Ya existe como Penal')`, [rq2.id]);
+check((await su(`select status from category_requests where id = $1`, [rq2.id]))[0].status === 'rechazada', 'rechazo');
+await as(P, `update pros set no_specialty = true where id = $1`, [pPro.id]);
+check((await su(`select no_specialty from pros where id = $1`, [pPro.id]))[0].no_specialty === true, 'no_specialty');
+
+// Documentos de verificación
+const [doc1] = await as(Q, `insert into pro_documents (pro_id, kind, path, status) values ($1, 'cedula', $2, 'aprobado') returning *`, [qPro.id, Q + '/cedula.pdf']);
+check(doc1.status === 'pendiente', 'documento entra pendiente');
+check(await err(Q, `insert into pro_documents (pro_id, kind, path) values ($1, 'identificacion', $2)`, [qPro.id, P + '/ine.jpg'], /inv/), 'archivo de otra carpeta');
+check(await err(P, `insert into pro_documents (pro_id, kind, path) values ($1, 'identificacion', $2)`, [qPro.id, P + '/ine.jpg']), 'documento en perfil ajeno');
+check(await err(Q, `update pro_documents set status = 'aprobado' where id = $1`, [doc1.id]) || (await su(`select status from pro_documents where id = $1`, [doc1.id]))[0].status === 'pendiente', 'el pro no se aprueba solo');
+check((await as(C, `select * from pro_documents`)).length === 0 && (await as(null, `select * from pro_documents`).catch(() => [])).length === 0, 'documentos privados');
+check((await as(A, `select * from pro_documents`)).length === 1, 'admin ve documentos');
+await as(A, `update pros set verified = true where id = $1`, [qPro.id]);
+await as(A, `update pro_documents set status = 'rechazado', admin_note = 'Se ve borrosa' where id = $1`, [doc1.id]);
+const d1 = (await su(`select status, reviewed_at from pro_documents where id = $1`, [doc1.id]))[0];
+check(d1.status === 'rechazado' && d1.reviewed_at, 'admin revisa');
+check((await su(`select verified from pros where id = $1`, [qPro.id]))[0].verified === false, 'rechazo quita verificado');
+check((await su(`select count(*)::int n from notifications where user_id = $1 and title = 'Revisa tu documento'`, [Q]))[0].n === 1, 'aviso de documento');
+await as(Q, `delete from pro_documents where id = $1`, [doc1.id]);
+check((await su(`select count(*)::int n from pro_documents`))[0].n === 0, 'borra el rechazado');
+
 console.log(`\n${ok} bien, ${fail} mal`);
 process.exit(fail ? 1 : 0);

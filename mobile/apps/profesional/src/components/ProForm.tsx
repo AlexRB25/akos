@@ -1,4 +1,5 @@
 import { C, Chip, Field, MapPicker, MODE_ICON, MODE_LABEL, MODES, Muted, Row, styles, Toggle, type Mode, type Place, type Pro } from "@akos/shared";
+import type { ReactNode } from "react";
 import { Text, View } from "react-native";
 
 /** Lo que se edita del perfil profesional, como texto (los números se validan al guardar). */
@@ -42,7 +43,13 @@ export function draftFrom(pro: Pro | null, fallback: { name: string; phone: stri
     facebook: pro?.facebook ?? "",
     license: pro?.license ?? "",
     years_experience: pro?.years_experience ? String(pro.years_experience) : "",
-    place: pro ? { label: [pro.address, pro.city].filter(Boolean).join(", ") || "Ubicación guardada", lat: pro.lat, lng: pro.lng } : null,
+    place: pro
+      ? {
+          label: [pro.address, pro.city].filter(Boolean).join(", ") || "Ubicación guardada",
+          lat: pro.lat,
+          lng: pro.lng,
+        }
+      : null,
     address: pro?.address ?? "",
     city: pro?.city ?? "",
     show_exact_location: pro?.show_exact_location ?? true,
@@ -94,7 +101,8 @@ export function draftToRow(d: Draft): { row: Partial<Pro> } | { error: string } 
 
 type Props = { draft: Draft; set: (values: Partial<Draft>) => void };
 
-export function BasicFields({ draft, set, full = false }: Props & { full?: boolean }) {
+/** Datos básicos. `profession` va bajo el nombre (selector en el registro; en editar, la profesión elegida). */
+export function BasicFields({ draft, set, full = false, profession }: Props & { full?: boolean; profession?: ReactNode }) {
   return (
     <View style={{ gap: 10 }}>
       <Text style={styles.label}>¿Qué eres?</Text>
@@ -103,7 +111,7 @@ export function BasicFields({ draft, set, full = false }: Props & { full?: boole
         <Chip label="🏪 Negocio" on={draft.kind === "negocio"} onPress={() => set({ kind: "negocio" })} />
       </Row>
       <Field label={draft.kind === "persona" ? "Tu nombre (como te verán)" : "Nombre del negocio"} value={draft.name} onChangeText={(name) => set({ name })} />
-      <Field label="Titular" placeholder="Abogada familiar · Electricista certificado · Pasteles por encargo" value={draft.headline} onChangeText={(headline) => set({ headline })} />
+      {profession}
       <Field label="Teléfono" keyboardType="phone-pad" value={draft.phone} onChangeText={(phone) => set({ phone })} />
       <Field label="WhatsApp" keyboardType="phone-pad" value={draft.whatsapp} onChangeText={(whatsapp) => set({ whatsapp })} />
       {full && (
@@ -111,7 +119,13 @@ export function BasicFields({ draft, set, full = false }: Props & { full?: boole
           <Field label="Acerca de ti o tu negocio" multiline value={draft.about} onChangeText={(about) => set({ about })} />
           <Field label="Años de experiencia" keyboardType="number-pad" value={draft.years_experience} onChangeText={(years_experience) => set({ years_experience })} />
           <Field label="Cédula o licencia profesional (opcional, para verificarte)" value={draft.license} onChangeText={(license) => set({ license })} />
-          <Field label="Correo público" autoCapitalize="none" keyboardType="email-address" value={draft.public_email} onChangeText={(public_email) => set({ public_email })} />
+          <Field
+            label="Correo público"
+            autoCapitalize="none"
+            keyboardType="email-address"
+            value={draft.public_email}
+            onChangeText={(public_email) => set({ public_email })}
+          />
           <Field label="Sitio web" autoCapitalize="none" value={draft.website} onChangeText={(website) => set({ website })} />
           <Field label="Instagram" autoCapitalize="none" placeholder="@usuario" value={draft.instagram} onChangeText={(instagram) => set({ instagram })} />
           <Field label="Facebook" autoCapitalize="none" value={draft.facebook} onChangeText={(facebook) => set({ facebook })} />
@@ -144,7 +158,18 @@ export function ModeFields({ draft, set }: Props) {
       <Row style={{ flexWrap: "wrap" }}>
         {MODES.map((m) => {
           const on = draft.modes.includes(m);
-          return <Chip key={m} label={`${MODE_ICON[m]} ${MODE_LABEL[m]}`} on={on} onPress={() => set({ modes: on ? draft.modes.filter((x) => x !== m) : [...draft.modes, m] })} />;
+          return (
+            <Chip
+              key={m}
+              label={`${MODE_ICON[m]} ${MODE_LABEL[m]}`}
+              on={on}
+              onPress={() =>
+                set({
+                  modes: on ? draft.modes.filter((x) => x !== m) : [...draft.modes, m],
+                })
+              }
+            />
+          );
         })}
       </Row>
       {draft.modes.includes("domicilio") && (

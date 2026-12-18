@@ -1,6 +1,6 @@
 "use client";
 
-import { Bell, CalendarDays, ChartColumn, Clock, Crown, Eye, Images, ListChecks, Star, UserRound, UserCog } from "lucide-react";
+import { Bell, CalendarDays, ChartColumn, Clock, Crown, Eye, Images, ListChecks, ShieldCheck, Star, UserRound, UserCog } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -54,6 +54,7 @@ export default function ProLayout({ children }: LayoutProps<"/profesional">) {
                   { href: "/profesional/servicios", label: "Servicios", icon: ListChecks },
                   { href: "/profesional/horarios", label: "Horarios y agenda", icon: Clock },
                   { href: "/profesional/fotos", label: "Fotos de trabajos", icon: Images },
+                  { href: "/profesional/documentos", label: "Documentos y verificación", icon: ShieldCheck },
                   { href: "/profesional/plan", label: "Plan", icon: Crown },
                 ],
               },

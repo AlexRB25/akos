@@ -1,5 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import {
+  mapsEnabled,
   AddressPicker,
   Button,
   C,
@@ -107,10 +108,26 @@ export default function Explore() {
   const header = (
     <View style={{ gap: 8 }}>
       <Row>
-        <View style={[styles.input, { flex: 1, flexDirection: "row", alignItems: "center", gap: 6, paddingVertical: 0 }]}>
+        <View
+          style={[
+            styles.input,
+            {
+              flex: 1,
+              flexDirection: "row",
+              alignItems: "center",
+              gap: 6,
+              paddingVertical: 0,
+            },
+          ]}
+        >
           <Ionicons name="search" size={18} color={C.muted} />
           <TextInput
-            style={{ flex: 1, paddingVertical: 10, fontSize: 15, color: C.text }}
+            style={{
+              flex: 1,
+              paddingVertical: 10,
+              fontSize: 15,
+              color: C.text,
+            }}
             placeholder="Abogado, electricista, pasteles…"
             placeholderTextColor="#A3A3A0"
             value={q}
@@ -133,9 +150,11 @@ export default function Explore() {
         <Pressable onPress={() => setFilters(true)} style={[styles.chip, { paddingVertical: 10 }, activeFilters > 0 && { borderColor: C.brand }]}>
           <Ionicons name="options" size={20} color={activeFilters ? C.brand : C.text} />
         </Pressable>
-        <Pressable onPress={() => setView(view === "mapa" ? "lista" : "mapa")} style={[styles.chip, { paddingVertical: 10 }]}>
-          <Ionicons name={view === "mapa" ? "list" : "map"} size={20} color={C.text} />
-        </Pressable>
+        {mapsEnabled && (
+          <Pressable onPress={() => setView(view === "mapa" ? "lista" : "mapa")} style={[styles.chip, { paddingVertical: 10 }]}>
+            <Ionicons name={view === "mapa" ? "list" : "map"} size={20} color={C.text} />
+          </Pressable>
+        )}
       </Row>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }} keyboardShouldPersistTaps="handled">
         {parents.map((c) => {
@@ -147,10 +166,27 @@ export default function Explore() {
                 setParent(on ? "" : c.id);
                 setSub("");
               }}
-              style={[styles.chip, { flexDirection: "row", alignItems: "center", gap: 6, paddingVertical: 7 }, on && { borderColor: C.brand, backgroundColor: C.brandSoft }]}
+              style={[
+                styles.chip,
+                {
+                  flexDirection: "row",
+                  alignItems: "center",
+                  gap: 6,
+                  paddingVertical: 7,
+                },
+                on && { borderColor: C.brand, backgroundColor: C.brandSoft },
+              ]}
             >
               <Ionicons name={categoryIcon(c.icon)} size={16} color={on ? C.brand : C.text} />
-              <Text style={{ color: on ? C.brand : C.text, fontWeight: "600", fontSize: 13 }}>{c.name}</Text>
+              <Text
+                style={{
+                  color: on ? C.brand : C.text,
+                  fontWeight: "600",
+                  fontSize: 13,
+                }}
+              >
+                {c.name}
+              </Text>
             </Pressable>
           );
         })}
@@ -210,7 +246,7 @@ export default function Explore() {
     </Sheet>
   );
 
-  if (view === "lista")
+  if (view === "lista" || !mapsEnabled)
     return (
       <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: C.background }}>
         <FlatList
@@ -249,7 +285,12 @@ export default function Explore() {
         showsUserLocation
         // Al cambiar de zona se vuelve a montar centrado en ella.
         key={place ? `${place.lat},${place.lng}` : "mx"}
-        initialRegion={{ latitude: center.lat, longitude: center.lng, latitudeDelta: place ? 0.12 : 12, longitudeDelta: place ? 0.12 : 12 }}
+        initialRegion={{
+          latitude: center.lat,
+          longitude: center.lng,
+          latitudeDelta: place ? 0.12 : 12,
+          longitudeDelta: place ? 0.12 : 12,
+        }}
         onRegionChangeComplete={setMapCenter}
         onPress={() => setSelected(null)}
       >
@@ -279,21 +320,65 @@ export default function Explore() {
         ))}
       </MapView>
       <SafeAreaView edges={["top"]} style={{ position: "absolute", top: 0, left: 0, right: 0 }} pointerEvents="box-none">
-        <View style={{ margin: 12, padding: 10, borderRadius: 16, backgroundColor: "rgba(255,255,255,0.97)", gap: 8 }}>{header}</View>
+        <View
+          style={{
+            margin: 12,
+            padding: 10,
+            borderRadius: 16,
+            backgroundColor: "rgba(255,255,255,0.97)",
+            gap: 8,
+          }}
+        >
+          {header}
+        </View>
         {moved && (
           <Pressable
-            onPress={() => mapCenter && setPlace({ label: "Zona del mapa", lat: mapCenter.latitude, lng: mapCenter.longitude })}
-            style={{ alignSelf: "center", backgroundColor: C.ink, paddingHorizontal: 16, paddingVertical: 9, borderRadius: 99 }}
+            onPress={() =>
+              mapCenter &&
+              setPlace({
+                label: "Zona del mapa",
+                lat: mapCenter.latitude,
+                lng: mapCenter.longitude,
+              })
+            }
+            style={{
+              alignSelf: "center",
+              backgroundColor: C.ink,
+              paddingHorizontal: 16,
+              paddingVertical: 9,
+              borderRadius: 99,
+            }}
           >
             <Text style={{ color: "#fff", fontWeight: "700" }}>Buscar en esta zona</Text>
           </Pressable>
         )}
       </SafeAreaView>
-      <View style={{ position: "absolute", left: 12, right: 12, bottom: 12, gap: 8 }} pointerEvents="box-none">
+      <View
+        style={{
+          position: "absolute",
+          left: 12,
+          right: 12,
+          bottom: 12,
+          gap: 8,
+        }}
+        pointerEvents="box-none"
+      >
         {selected ? (
-          <ProRow row={selected} onPress={() => open(selected.id)} right={<Ionicons name="chevron-forward" size={20} color={C.muted} style={{ alignSelf: "center" }} />} />
+          <ProRow
+            row={selected}
+            onPress={() => open(selected.id)}
+            right={<Ionicons name="chevron-forward" size={20} color={C.muted} style={{ alignSelf: "center" }} />}
+          />
         ) : (
-          <View style={{ alignSelf: "center", backgroundColor: "rgba(255,255,255,0.95)", paddingHorizontal: 14, paddingVertical: 7, borderRadius: 99 }}>
+          <View
+            style={{
+              alignSelf: "center",
+              backgroundColor: "rgba(255,255,255,0.95)",
+              paddingHorizontal: 14,
+              paddingVertical: 7,
+              borderRadius: 99,
+            }}
+          >
             <Text style={{ color: C.text, fontWeight: "600" }}>
               {rows === null ? "Buscando…" : `${rows.length} profesional${rows.length === 1 ? "" : "es"} · ${radius} km`}
             </Text>

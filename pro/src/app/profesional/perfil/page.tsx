@@ -2,6 +2,8 @@
 
 import { Camera } from "lucide-react";
 import { useEffect, useState } from "react";
+import Link from "next/link";
+import { CategoryRequests } from "@/components/CategoryRequests";
 import { ProForm, proRow } from "@/components/ProForm";
 import { ActionButton, Avatar, PageHeader, Spinner } from "@/components/ui";
 import { saveCategories } from "@/lib/pro";
@@ -36,7 +38,21 @@ export default function ProProfile() {
 
   return (
     <>
-      <PageHeader title="Datos y ubicación" subtitle={pro.verified ? "Perfil verificado ✓" : pro.license ? "Cédula en revisión" : undefined} />
+      <PageHeader
+        title="Datos y ubicación"
+        subtitle={
+          pro.verified ? (
+            "Perfil verificado ✓"
+          ) : (
+            <>
+              Sin verificar ·{" "}
+              <Link href="/profesional/documentos" className="font-semibold text-brand underline">
+                Sube tus documentos
+              </Link>
+            </>
+          )
+        }
+      />
       {pro.suspended && <p className="error mb-4">Tu perfil fue suspendido por el equipo de Akos y no aparece en las búsquedas. Escríbenos para revisarlo.</p>}
 
       <section className="card mb-4 overflow-hidden p-0">
@@ -75,6 +91,7 @@ export default function ProProfile() {
         initial={{ ...pro }}
         initialCategories={cats}
         submitLabel="Guardar cambios"
+        categoriesExtra={<CategoryRequests proId={pro.id} />}
         onSubmit={async (values, categories) => {
           const { error } = await supabase().from("pros").update(proRow(values)).eq("id", pro.id);
           if (error) throw new Error(dbError(error));

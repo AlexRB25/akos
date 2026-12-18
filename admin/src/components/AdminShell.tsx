@@ -6,7 +6,9 @@ import {
   CalendarDays,
   ChartColumn,
   Crown,
+  FileCheck,
   Flag,
+  Inbox,
   LayoutGrid,
   LogOut,
   Menu,
@@ -21,11 +23,15 @@ import { Spinner } from "@/components/ui";
 import { authErrorMessage } from "@/lib/auth-errors";
 import { supabase, supabaseConfigured } from "@/lib/supabase";
 
-const NAV: { href: string; label: string; icon: LucideIcon }[] = [
+type Counts = { solicitudes: number; verificacion: number };
+
+const NAV: { href: string; label: string; icon: LucideIcon; count?: keyof Counts }[] = [
   { href: "/", label: "Resumen", icon: ChartColumn },
   { href: "/usuarios", label: "Usuarios", icon: Users },
   { href: "/profesionales", label: "Profesionales", icon: BriefcaseBusiness },
+  { href: "/verificacion", label: "Verificación", icon: FileCheck, count: "verificacion" },
   { href: "/categorias", label: "Categorías", icon: LayoutGrid },
+  { href: "/solicitudes", label: "Solicitudes", icon: Inbox, count: "solicitudes" },
   { href: "/citas", label: "Citas", icon: CalendarDays },
   { href: "/resenas", label: "Reseñas", icon: Star },
   { href: "/reportes", label: "Reportes", icon: Flag },
@@ -43,6 +49,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null | undefined>(undefined);
   const [isAdmin, setIsAdmin] = useState<boolean | undefined>(undefined);
   const [open, setOpen] = useState(false);
+  const [counts, setCounts] = useState<Counts>({ solicitudes: 0, verificacion: 0 });
   const path = usePathname();
 
   useEffect(() => {
@@ -61,6 +68,12 @@ export function AdminShell({ children }: { children: ReactNode }) {
       .maybeSingle()
       .then(({ data }) => setIsAdmin(Boolean(data?.is_admin)));
   }, [session]);
+
+  // Pendientes del menú: se vuelven a contar al cambiar de sección.
+  useEffect(() => {
+    if (!isAdmin) return;
+    loadPendingCounts().then(setCounts);
+  }, [isAdmin, path]);
 
   if (!supabaseConfigured) return <Center>Falta configurar PB_SUPABASE_URL y PB_SUPABASE_PUBLISHABLE_KEY (ver .env.example).</Center>;
   if (session === undefined || (session && isAdmin === undefined)) return <Spinner />;
@@ -89,7 +102,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
           <Logo className="size-9" /> Akos <span className="pill bg-brand text-white">Admin</span>
         </p>
         <nav className="flex flex-col gap-0.5 text-sm">
-          {NAV.map(({ href, label, icon: Icon }) => (
+          {NAV.map(({ href, label, icon: Icon, count }) => (
             <Link
               key={href}
               href={href}
@@ -97,6 +110,9 @@ export function AdminShell({ children }: { children: ReactNode }) {
               className={`flex items-center gap-3 rounded-xl px-3 py-2 ${active(href) ? "bg-brand text-white" : "text-white/70 hover:bg-white/5 hover:text-white"}`}
             >
               <Icon className="size-4" /> {label}
+              {count && counts[count] > 0 && (
+                <span className={`ml-auto rounded-full px-1.5 text-xs font-bold ${active(href) ? "bg-white text-brand" : "bg-brand text-white"}`}>{counts[count]}</span>
+              )}
             </Link>
           ))}
         </nav>
@@ -119,6 +135,16 @@ export function AdminShell({ children }: { children: ReactNode }) {
       </div>
     </div>
   );
+}
+
+/** Solicitudes de profesión/especialidad pendientes y profesionales con documentos por revisar. */
+export async function loadPendingCounts(): Promise<Counts> {
+  const db = supabase();
+  const [req, docs] = await Promise.all([
+    db.from("category_requests").select("id", { count: "exact", head: true }).eq("status", "pendiente"),
+    db.from("pro_documents").select("pro_id").eq("status", "pendiente").limit(5000),
+  ]);
+  return { solicitudes: req.count ?? 0, verificacion: new Set((docs.data ?? []).map((d: { pro_id: string }) => d.pro_id)).size };
 }
 
 function Center({ children }: { children: ReactNode }) {

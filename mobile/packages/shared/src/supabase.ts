@@ -5,7 +5,13 @@ import { AppState } from "react-native";
 /** Cuál de las dos apps corre: decide qué avisos push recibe este teléfono. */
 export type AppKind = "usuario" | "profesional";
 
-type Config = { url?: string; key?: string; webUrl?: string; proUrl?: string; app: AppKind };
+type Config = {
+  url?: string;
+  key?: string;
+  webUrl?: string;
+  proUrl?: string;
+  app: AppKind;
+};
 
 let config: Config = { app: "usuario" };
 let client: SupabaseClient | undefined;
@@ -27,7 +33,12 @@ export const siteUrl = () => (config.app === "profesional" ? proUrl() : webUrl()
 export function supabase(): SupabaseClient {
   if (!client) {
     client = createClient(config.url || "https://sin-configurar.supabase.co", config.key || "sin-configurar", {
-      auth: { storage: AsyncStorage, autoRefreshToken: true, persistSession: true, detectSessionInUrl: false },
+      auth: {
+        storage: AsyncStorage,
+        autoRefreshToken: true,
+        persistSession: true,
+        detectSessionInUrl: false,
+      },
     });
     const created = client;
     // Renueva la sesión solo mientras la app está al frente.
@@ -54,6 +65,26 @@ export async function uploadMedia(userId: string, uri: string, mimeType = "image
   const path = `${userId}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${extension}`;
   const { error } = await supabase().storage.from("media").upload(path, body, { contentType: type });
   return { path, error };
+}
+
+/** Sube un documento privado (identificación, cédula…) al bucket `docs`, en la carpeta del usuario. */
+export async function uploadDoc(userId: string, uri: string, mimeType = "image/jpeg") {
+  const body = await (await fetch(uri)).arrayBuffer();
+  const type = ["image/jpeg", "image/png", "image/webp", "application/pdf"].includes(mimeType) ? mimeType : "image/jpeg";
+  const extension = type.split("/")[1].replace("jpeg", "jpg");
+  const path = `${userId}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${extension}`;
+  const { error } = await supabase().storage.from("docs").upload(path, body, { contentType: type });
+  return { path, error };
+}
+
+/** Enlace temporal (1 h) para ver un documento privado propio. */
+export async function docUrl(path: string) {
+  const { data } = await supabase().storage.from("docs").createSignedUrl(path, 3600);
+  return data?.signedUrl ?? null;
+}
+
+export async function removeDoc(path: string) {
+  await supabase().storage.from("docs").remove([path]);
 }
 
 /** Borra un archivo propio del bucket (si falla no importa: solo queda huérfano). */
@@ -101,7 +132,10 @@ export async function api<T = unknown>(path: string, body?: unknown, method?: "P
   try {
     response = await fetch(`${siteUrl()}${path}`, {
       method: method ?? (body === undefined ? "GET" : "POST"),
-      headers: { "Content-Type": "application/json", Authorization: `Bearer ${data.session?.access_token ?? ""}` },
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${data.session?.access_token ?? ""}`,
+      },
       body: body === undefined ? undefined : JSON.stringify(body),
     });
   } catch {

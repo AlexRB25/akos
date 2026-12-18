@@ -2,12 +2,21 @@ import { Ionicons } from "@expo/vector-icons";
 import { useState } from "react";
 import { ActivityIndicator, Pressable, View } from "react-native";
 import MapView, { Marker } from "react-native-maps";
+import { mapsEnabled } from "./maps";
 
 import { currentPlace, geocode, MEXICO, placeLabel, type Place } from "./location";
 import { C, ErrorText, Field, Muted, Row, styles } from "./ui";
 
 /** Escribe una dirección (y busca) o usa la ubicación del teléfono. Muestra el lugar elegido abajo. */
-export function AddressPicker({ value, onChange, placeholder = "Calle, colonia, ciudad" }: { value: Place | null; onChange: (place: Place) => void; placeholder?: string }) {
+export function AddressPicker({
+  value,
+  onChange,
+  placeholder = "Calle, colonia, ciudad",
+}: {
+  value: Place | null;
+  onChange: (place: Place) => void;
+  placeholder?: string;
+}) {
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -44,29 +53,56 @@ export function AddressPicker({ value, onChange, placeholder = "Calle, colonia, 
 }
 
 /** Busca una dirección y ajusta el punto exacto en el mapa (tocando o arrastrando el marcador). */
-export function MapPicker({ value, onChange, height = 220, placeholder }: { value: Place | null; onChange: (place: Place) => void; height?: number; placeholder?: string }) {
+export function MapPicker({
+  value,
+  onChange,
+  height = 220,
+  placeholder,
+}: {
+  value: Place | null;
+  onChange: (place: Place) => void;
+  height?: number;
+  placeholder?: string;
+}) {
   const center = value ?? MEXICO;
   const move = async (lat: number, lng: number) => onChange({ lat, lng, label: await placeLabel(lat, lng) });
   return (
     <View style={{ gap: 8 }}>
       <AddressPicker value={value} onChange={onChange} placeholder={placeholder} />
-      <View style={{ height, borderRadius: 14, overflow: "hidden", borderWidth: 1, borderColor: C.border }}>
-        <MapView
-          style={{ flex: 1 }}
-          region={{ latitude: center.lat, longitude: center.lng, latitudeDelta: value ? 0.01 : 12, longitudeDelta: value ? 0.01 : 12 }}
-          onPress={(event) => void move(event.nativeEvent.coordinate.latitude, event.nativeEvent.coordinate.longitude)}
-        >
-          {value && (
-            <Marker
-              draggable
-              pinColor={C.brand}
-              coordinate={{ latitude: value.lat, longitude: value.lng }}
-              onDragEnd={(event) => void move(event.nativeEvent.coordinate.latitude, event.nativeEvent.coordinate.longitude)}
-            />
-          )}
-        </MapView>
-      </View>
-      <Muted>Toca el mapa o arrastra el marcador para ajustar el punto exacto.</Muted>
+      {mapsEnabled && (
+        <>
+          <View
+            style={{
+              height,
+              borderRadius: 14,
+              overflow: "hidden",
+              borderWidth: 1,
+              borderColor: C.border,
+            }}
+          >
+            <MapView
+              style={{ flex: 1 }}
+              region={{
+                latitude: center.lat,
+                longitude: center.lng,
+                latitudeDelta: value ? 0.01 : 12,
+                longitudeDelta: value ? 0.01 : 12,
+              }}
+              onPress={(event) => void move(event.nativeEvent.coordinate.latitude, event.nativeEvent.coordinate.longitude)}
+            >
+              {value && (
+                <Marker
+                  draggable
+                  pinColor={C.brand}
+                  coordinate={{ latitude: value.lat, longitude: value.lng }}
+                  onDragEnd={(event) => void move(event.nativeEvent.coordinate.latitude, event.nativeEvent.coordinate.longitude)}
+                />
+              )}
+            </MapView>
+          </View>
+          <Muted>Toca el mapa o arrastra el marcador para ajustar el punto exacto.</Muted>
+        </>
+      )}
     </View>
   );
 }

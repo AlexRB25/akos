@@ -1,6 +1,7 @@
 "use client";
 
 import { ArrowDown, ArrowUp, ChevronDown, ChevronRight, Pencil, Plus, Trash2 } from "lucide-react";
+import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { CategoryIcon } from "@/components/CategoryIcon";
 import { ActionButton, Empty, Modal, PageHeader, Spinner } from "@/components/ui";
@@ -17,7 +18,7 @@ const slugify = (text: string) =>
     .replace(/^-+|-+$/g, "")
     .slice(0, 60);
 
-type Draft = { id?: string; parent_id: string | null; name: string; slug: string; icon: string; sort: number; active: boolean };
+type Draft = { id?: string; parent_id: string | null; name: string; slug: string; icon: string; sort: number; active: boolean; requires_license: boolean };
 
 /** Árbol de categorías → subcategorías (solo dos niveles). */
 export default function Categories() {
@@ -86,7 +87,13 @@ export default function Categories() {
     icon: "",
     sort: (parent ? childrenOf(parent.id) : parents).reduce((m, c) => Math.max(m, c.sort), 0) + 1,
     active: true,
+    requires_license: false,
   });
+
+  const toggleLicense = async (c: Category) => {
+    await must(supabase().from("categories").update({ requires_license: !c.requires_license }).eq("id", c.id));
+    await load();
+  };
 
   const row = (c: Category, list: Category[], index: number) => (
     <div className={`flex flex-wrap items-center gap-2 py-2 ${c.active ? "" : "opacity-50"}`}>
@@ -95,6 +102,13 @@ export default function Categories() {
       <span className="text-xs text-muted">{c.slug}</span>
       {!c.active && <span className="pill">Inactiva</span>}
       <span className="pill">{used(c)} prof.</span>
+      {!c.parent_id ? (
+        <label className="flex cursor-pointer items-center gap-1 text-xs text-muted" title="Al registrarse en esta categoría o sus subcategorías se pide cédula o certificado">
+          <input type="checkbox" checked={c.requires_license} onChange={() => void toggleLicense(c)} /> Pide cédula o certificado
+        </label>
+      ) : (
+        cats?.find((x) => x.id === c.parent_id)?.requires_license && <span className="pill pill-brand">Pide cédula (heredado)</span>
+      )}
       <span className="ml-auto flex items-center gap-1">
         <button type="button" className="btn btn-sm px-2" disabled={index === 0} onClick={() => move(list, index, -1)} aria-label="Subir">
           <ArrowUp className="size-3.5" />
@@ -109,7 +123,7 @@ export default function Categories() {
           type="button"
           className="btn btn-sm px-2"
           aria-label="Editar"
-          onClick={() => setDraft({ id: c.id, parent_id: c.parent_id, name: c.name, slug: c.slug, icon: c.icon, sort: c.sort, active: c.active })}
+          onClick={() => setDraft({ id: c.id, parent_id: c.parent_id, name: c.name, slug: c.slug, icon: c.icon, sort: c.sort, active: c.active, requires_license: c.requires_license })}
         >
           <Pencil className="size-3.5" />
         </button>
@@ -124,11 +138,16 @@ export default function Categories() {
     <>
       <PageHeader
         title="Categorías"
-        subtitle="Lo que buscan los usuarios. Dos niveles: categoría (Abogados) y subcategoría (Penal, Familiar…). Al buscar una categoría salen también los de sus subcategorías."
+        subtitle="Lo que buscan los usuarios. Dos niveles: categoría (Abogados) y subcategoría (Penal, Familiar…). Al buscar una categoría salen también los de sus subcategorías. «Pide cédula o certificado» se marca en la categoría y lo heredan sus subcategorías."
         actions={
-          <button type="button" className="btn btn-primary" onClick={() => setDraft(newDraft(null))}>
-            <Plus className="size-4" /> Nueva categoría
-          </button>
+          <>
+            <Link href="/solicitudes" className="btn">
+              Solicitudes de profesionales
+            </Link>
+            <button type="button" className="btn btn-primary" onClick={() => setDraft(newDraft(null))}>
+              <Plus className="size-4" /> Nueva categoría
+            </button>
+          </>
         }
       />
       {!cats ? (
@@ -202,7 +221,15 @@ function Editor({ draft, parents, hasChildren, onClose, onSaved }: { draft: Draf
           if (d.name.trim().length < 2) return setError("Escribe un nombre.");
           if (!/^[a-z0-9-]{2,60}$/.test(d.slug)) return setError("El identificador solo lleva minúsculas, números y guiones (2 a 60).");
           setBusy(true);
-          const values = { parent_id: d.parent_id, name: d.name.trim(), slug: d.slug, icon: d.icon.trim(), sort: d.sort, active: d.active };
+          const values = {
+            parent_id: d.parent_id,
+            name: d.name.trim(),
+            slug: d.slug,
+            icon: d.icon.trim(),
+            sort: d.sort,
+            active: d.active,
+            requires_license: d.parent_id ? false : d.requires_license,
+          };
           const db = supabase().from("categories");
           const { error } = d.id ? await db.update(values).eq("id", d.id) : await db.insert(values);
           setBusy(false);
@@ -265,6 +292,15 @@ function Editor({ draft, parents, hasChildren, onClose, onSaved }: { draft: Draf
             <input type="checkbox" checked={d.active} onChange={(e) => setD({ ...d, active: e.target.checked })} /> Activa (se muestra)
           </label>
         </div>
+        {!d.parent_id && (
+          <label className="flex items-start gap-2 text-sm">
+            <input type="checkbox" className="mt-1" checked={d.requires_license} onChange={(e) => setD({ ...d, requires_license: e.target.checked })} />
+            <span>
+              Pide cédula o certificado
+              <span className="block text-xs text-muted">Al registrarse aquí o en una de sus subcategorías se le pide subir su cédula o certificado (médicos, abogados…).</span>
+            </span>
+          </label>
+        )}
         {error && <p className="error">{error}</p>}
         <button className="btn btn-primary" disabled={busy}>
           Guardar

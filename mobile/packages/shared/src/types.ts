@@ -23,6 +23,8 @@ export type Category = {
   icon: string;
   sort: number;
   active: boolean;
+  /** Pide cédula o certificado (Salud, Abogados…); una subcategoría hereda el de su categoría. */
+  requires_license?: boolean;
 };
 
 /** Fila completa de `pros` (solo la lee su dueño). */
@@ -59,6 +61,8 @@ export type Pro = {
   plan: string;
   plan_until: string | null;
   verified: boolean;
+  /** Dijo «mi profesión no tiene especialidad». */
+  no_specialty?: boolean;
   active: boolean;
   suspended: boolean;
   rating_avg: number;
@@ -134,9 +138,28 @@ export type Service = {
   sort: number;
 };
 
-export type ProHour = { id: string; pro_id: string; weekday: number; starts: string; ends: string };
-export type TimeOff = { id: string; pro_id: string; starts_at: string; ends_at: string; reason: string };
-export type ProPhoto = { id: string; pro_id: string; path: string; caption: string; sort: number; created_at: string };
+export type ProHour = {
+  id: string;
+  pro_id: string;
+  weekday: number;
+  starts: string;
+  ends: string;
+};
+export type TimeOff = {
+  id: string;
+  pro_id: string;
+  starts_at: string;
+  ends_at: string;
+  reason: string;
+};
+export type ProPhoto = {
+  id: string;
+  pro_id: string;
+  path: string;
+  caption: string;
+  sort: number;
+  created_at: string;
+};
 
 export type Appointment = {
   id: string;
@@ -229,4 +252,33 @@ export type ProStats = {
   favorites: number;
   by_day: { day: string; appointments: number; earned: number }[];
   top_services: { name: string; times: number }[];
+};
+
+/** «No encuentro mi profesión / especialidad»: la revisa el administrador. parent_id null = profesión nueva. */
+export type CategoryRequest = {
+  id: string;
+  pro_id: string;
+  parent_id: string | null;
+  name: string;
+  note: string;
+  status: "pendiente" | "aprobada" | "rechazada";
+  category_id: string | null;
+  admin_note: string;
+  created_at: string;
+  resolved_at: string | null;
+};
+
+export type DocKind = "foto_titular" | "identificacion" | "cedula" | "certificado" | "otro";
+
+/** Documento privado para verificar al profesional (bucket "docs"). */
+export type ProDocument = {
+  id: string;
+  pro_id: string;
+  kind: DocKind;
+  label: string;
+  path: string;
+  status: "pendiente" | "aprobado" | "rechazado";
+  admin_note: string;
+  created_at: string;
+  reviewed_at: string | null;
 };

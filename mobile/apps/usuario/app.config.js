@@ -28,7 +28,7 @@ module.exports = () => ({
       ["expo-image-picker", { photosPermission: "Akos usa tus fotos para tu foto de perfil.", cameraPermission: "Akos usa tus fotos para tu foto de perfil." }],
     ],
     experiments: { reactCompiler: true },
-    extra: { eas: { projectId: process.env.EAS_PROJECT_ID ?? "" } },
+    extra: { mapsKey: Boolean(process.env.GOOGLE_MAPS_API_KEY), eas: { projectId: process.env.EAS_PROJECT_ID ?? "" } },
     platforms: ["ios", "android"],
   },
 });

@@ -5,12 +5,48 @@ import * as ImagePicker from "expo-image-picker";
 import { useRouter, type Href } from "expo-router";
 import { Alert, Pressable, Text, View } from "react-native";
 
-const LINKS: { href: Href; icon: keyof typeof Ionicons.glyphMap; title: string; hint: string }[] = [
-  { href: "/datos", icon: "create-outline", title: "Editar perfil", hint: "Datos, contacto, ubicación, cómo atiendes y agenda" },
-  { href: "/categorias", icon: "pricetags-outline", title: "Categorías", hint: "Dónde te encuentran (abogado penal, electricista…)" },
-  { href: "/servicios", icon: "list-outline", title: "Servicios", hint: "Lo que tus clientes agendan, con precio y duración" },
-  { href: "/horarios", icon: "time-outline", title: "Horarios y días libres", hint: "Cuándo te pueden agendar" },
-  { href: "/fotos", icon: "images-outline", title: "Fotos de trabajos", hint: "Muestra lo que haces" },
+const LINKS: {
+  href: Href;
+  icon: keyof typeof Ionicons.glyphMap;
+  title: string;
+  hint: string;
+}[] = [
+  {
+    href: "/datos",
+    icon: "create-outline",
+    title: "Editar perfil",
+    hint: "Datos, contacto, ubicación, cómo atiendes y agenda",
+  },
+  {
+    href: "/categorias",
+    icon: "pricetags-outline",
+    title: "Categorías",
+    hint: "Dónde te encuentran (abogado penal, electricista…)",
+  },
+  {
+    href: "/servicios",
+    icon: "list-outline",
+    title: "Servicios",
+    hint: "Lo que tus clientes agendan, con precio y duración",
+  },
+  {
+    href: "/horarios",
+    icon: "time-outline",
+    title: "Horarios y días libres",
+    hint: "Cuándo te pueden agendar",
+  },
+  {
+    href: "/fotos",
+    icon: "images-outline",
+    title: "Fotos de trabajos",
+    hint: "Muestra lo que haces",
+  },
+  {
+    href: "/documentos",
+    icon: "shield-checkmark-outline",
+    title: "Documentos y verificación",
+    hint: "Identificación y cédula para tu insignia de verificado",
+  },
 ];
 
 /** Mi perfil: foto, portada, pausa y accesos a cada parte del perfil. */
@@ -30,7 +66,10 @@ export default function MyProfile() {
     const asset = picked.assets[0];
     const { path, error } = await uploadMedia(session.user.id, asset.uri, asset.mimeType ?? "image/jpeg");
     if (error) return Alert.alert("No se pudo subir", dbError(error));
-    const { error: saveError } = await supabase().from("pros").update({ [field]: path }).eq("id", pro.id);
+    const { error: saveError } = await supabase()
+      .from("pros")
+      .update({ [field]: path })
+      .eq("id", pro.id);
     if (saveError) return Alert.alert("No se pudo guardar", dbError(saveError));
     await reload();
   };
@@ -40,24 +79,50 @@ export default function MyProfile() {
     <Screen padded={false}>
       <Pressable onPress={() => pick("cover_path")} style={{ height: 130, backgroundColor: C.ink }}>
         {cover && <Image source={{ uri: cover }} style={{ flex: 1 }} contentFit="cover" />}
-        <View style={{ position: "absolute", right: 10, top: 10, backgroundColor: "rgba(0,0,0,0.5)", borderRadius: 99, padding: 6 }}>
+        <View
+          style={{
+            position: "absolute",
+            right: 10,
+            top: 10,
+            backgroundColor: "rgba(0,0,0,0.5)",
+            borderRadius: 99,
+            padding: 6,
+          }}
+        >
           <Ionicons name="camera" size={16} color="#fff" />
         </View>
       </Pressable>
       <View style={{ padding: 16, gap: 12, marginTop: -44 }}>
-        <Pressable onPress={() => pick("avatar_path")} style={{ alignSelf: "flex-start", borderWidth: 3, borderColor: "#fff", borderRadius: 46 }}>
+        <Pressable
+          onPress={() => pick("avatar_path")}
+          style={{
+            alignSelf: "flex-start",
+            borderWidth: 3,
+            borderColor: "#fff",
+            borderRadius: 46,
+          }}
+        >
           <Avatar path={pro.avatar_path} name={pro.name} size={80} />
         </Pressable>
         <View style={{ gap: 4 }}>
           <Row style={{ gap: 6 }}>
-            <Text style={{ fontSize: 22, fontWeight: "800", color: C.text, flexShrink: 1 }}>{pro.name}</Text>
+            <Text
+              style={{
+                fontSize: 22,
+                fontWeight: "800",
+                color: C.text,
+                flexShrink: 1,
+              }}
+            >
+              {pro.name}
+            </Text>
             {pro.verified && <Ionicons name="checkmark-circle" size={20} color={C.info} />}
           </Row>
           {!!pro.headline && <Text style={{ color: C.text }}>{pro.headline}</Text>}
           <Row style={{ flexWrap: "wrap" }}>
             <Stars value={pro.rating_avg} count={pro.rating_count} />
             <Pill label={pro.plan === "free" ? "Plan Gratis" : "Plan Pro"} tone={pro.plan === "free" ? "muted" : "brand"} />
-            {!pro.verified && <Pill label={pro.license ? "Verificación en revisión" : "Sin verificar"} tone="gold" />}
+            {!pro.verified && <Pill label="Sin verificar" tone="gold" />}
           </Row>
         </View>
         <Card>

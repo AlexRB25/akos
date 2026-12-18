@@ -11,6 +11,7 @@ function Navigator() {
   usePushNotifications(session?.user.id, (data) => {
     if (data.url === "/profesional/agenda") router.push("/");
     else if (data.url === "/profesional/resenas") router.push("/resenas");
+    else if (data.url === "/profesional/perfil") router.push("/perfil");
   });
   return (
     <Stack
@@ -31,6 +32,7 @@ function Navigator() {
       <Stack.Screen name="servicios" options={{ title: "Servicios" }} />
       <Stack.Screen name="horarios" options={{ title: "Horarios" }} />
       <Stack.Screen name="fotos" options={{ title: "Fotos de trabajos" }} />
+      <Stack.Screen name="documentos" options={{ title: "Documentos y verificación" }} />
       <Stack.Screen name="cita-manual" options={{ title: "Agregar cita" }} />
       <Stack.Screen name="notificaciones" options={{ title: "Notificaciones" }} />
     </Stack>
