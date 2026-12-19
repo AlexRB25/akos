@@ -1,6 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
-import { Button, C, dbError, Empty, ErrorText, Field, Loading, mediaUrl, Muted, removeMedia, Screen, Sheet, supabase, uploadMedia, useSession, type ProPhoto } from "@akos/shared";
+import { Button, C, dbError, Empty, ErrorText, Field, Loading, mediaUrl, Muted, removeMedia, Screen, Sheet, supabase, uploadMedia, usage, usePlanLimit, useSession, type ProPhoto } from "@akos/shared";
 import { Image } from "expo-image";
+import { useRouter } from "expo-router";
 import * as ImagePicker from "expo-image-picker";
 import { useCallback, useEffect, useState } from "react";
 import { Alert, Dimensions, Pressable, Text, View } from "react-native";
@@ -12,6 +13,8 @@ export default function Photos() {
   const [edit, setEdit] = useState<{ row: ProPhoto; caption: string } | null>(null);
   const [error, setError] = useState("");
   const [uploading, setUploading] = useState(0);
+  const router = useRouter();
+  const limit = usePlanLimit(pro?.id, "fotos");
 
   const load = useCallback(async () => {
     if (!pro) return;
@@ -31,8 +34,12 @@ export default function Photos() {
     setError("");
     const picked = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], quality: 0.7, allowsMultipleSelection: true, selectionLimit: 10 });
     if (picked.canceled) return;
-    setUploading(picked.assets.length);
-    for (const asset of picked.assets) {
+    // Solo las que caben en el plan; la base rechaza las que pasen el límite.
+    const room = limit == null ? picked.assets.length : Math.max(0, limit - rows.length);
+    const assets = picked.assets.slice(0, room);
+    if (assets.length < picked.assets.length) setError(`Tu plan permite ${limit} fotos: subimos solo ${assets.length}.`);
+    setUploading(assets.length);
+    for (const asset of assets) {
       const { path, error } = await uploadMedia(session.user.id, asset.uri, asset.mimeType ?? "image/jpeg");
       if (error) {
         setError(dbError(error));
@@ -52,8 +59,14 @@ export default function Photos() {
 
   return (
     <Screen>
-      <Muted>Sube fotos de tus trabajos terminados (hasta 60). Toca una para ponerle descripción o borrarla.</Muted>
-      <Button title={uploading ? `Subiendo… (${uploading})` : "Agregar fotos"} icon="images-outline" disabled={uploading > 0} onPress={add} />
+      <Muted>
+        Sube fotos de tus trabajos terminados ({usage(rows.length, limit)}). Toca una para ponerle descripción o borrarla.
+      </Muted>
+      {limit != null && rows.length >= limit ? (
+        <Button title="Llegaste al límite de tu plan · Ver planes" icon="rocket-outline" variant="outline" onPress={() => router.push("/plan")} />
+      ) : (
+        <Button title={uploading ? `Subiendo… (${uploading})` : "Agregar fotos"} icon="images-outline" disabled={uploading > 0} onPress={add} />
+      )}
       <ErrorText>{error}</ErrorText>
       {rows.length === 0 && <Empty title="Aún no tienes fotos">Los perfiles con fotos reciben más citas.</Empty>}
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>

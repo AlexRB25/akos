@@ -15,6 +15,7 @@ import {
   Screen,
   supabase,
   useCategories,
+  usePlanLimit,
   useSession,
   type CategoryRequest,
 } from "@akos/shared";
@@ -45,6 +46,7 @@ export default function Categories() {
     note: string;
   } | null>(null);
   const [askError, setAskError] = useState("");
+  const limit = usePlanLimit(pro?.id, "categorias");
 
   const loadRequests = useCallback(async () => {
     if (!pro) return;
@@ -88,6 +90,11 @@ export default function Categories() {
   return (
     <Screen>
       <Muted>Elige dónde te encuentran. Una subcategoría (por ejemplo Abogados → Penal) te pone también en su categoría.</Muted>
+      {limit != null && (
+        <Muted>
+          Tu plan te deja aparecer en {limit} {limit === 1 ? "categoría" : "categorías"} (llevas {value.length}).
+        </Muted>
+      )}
       <CategoryPicker value={value} onChange={setValue} />
       <ErrorText>{error}</ErrorText>
       <Button
@@ -95,6 +102,7 @@ export default function Categories() {
         onPress={async () => {
           setError("");
           if (value.length === 0) return setError("Elige al menos una categoría.");
+          if (limit != null && value.length > limit) return setError(`Tu plan permite ${limit} categorías; quita alguna o mejora tu plan en Más → Plan.`);
           const db = supabase().from("pro_categories");
           const removed = await db
             .delete()

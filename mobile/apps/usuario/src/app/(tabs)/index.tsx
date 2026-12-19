@@ -30,6 +30,7 @@ import { FlatList, Pressable, RefreshControl, ScrollView, Text, TextInput, View 
 import MapView, { Circle, Marker, type Region } from "react-native-maps";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { PromoStrip } from "@/components/PromoStrip";
 import { ProRow } from "@/components/ProRow";
 
 const RADII = [5, 10, 25, 50];
@@ -254,7 +255,12 @@ export default function Explore() {
           keyExtractor={(row) => row.id}
           contentContainerStyle={{ padding: 16, gap: 10 }}
           keyboardShouldPersistTaps="handled"
-          ListHeaderComponent={header}
+          ListHeaderComponent={
+            <View style={{ gap: 12 }}>
+              {header}
+              <PromoStrip lat={place?.lat} lng={place?.lng} />
+            </View>
+          }
           refreshControl={
             <RefreshControl
               refreshing={refreshing}
@@ -370,6 +376,8 @@ export default function Explore() {
             right={<Ionicons name="chevron-forward" size={20} color={C.muted} style={{ alignSelf: "center" }} />}
           />
         ) : (
+          <>
+          <PromoStrip lat={place?.lat} lng={place?.lng} compact />
           <View
             style={{
               alignSelf: "center",
@@ -383,6 +391,7 @@ export default function Explore() {
               {rows === null ? "Buscando…" : `${rows.length} profesional${rows.length === 1 ? "" : "es"} · ${radius} km`}
             </Text>
           </View>
+          </>
         )}
       </View>
       {filterSheet}

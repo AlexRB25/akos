@@ -21,13 +21,15 @@ import {
   styles,
   supabase,
   Toggle,
+  usage,
   useCategories,
+  usePlanLimit,
   useSession,
   type Mode,
   type PriceType,
   type Service,
 } from "@akos/shared";
-import { useLocalSearchParams } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { Alert, Pressable, Text, View } from "react-native";
 
@@ -59,6 +61,8 @@ export default function Services() {
   const [mine, setMine] = useState<string[]>([]);
   const [edit, setEdit] = useState<Edit | null>(null);
   const [error, setError] = useState("");
+  const router = useRouter();
+  const limit = usePlanLimit(pro?.id, "servicios");
 
   const load = useCallback(async () => {
     if (!pro) return;
@@ -124,7 +128,12 @@ export default function Services() {
           <Muted>Agrega tus servicios para que te puedan agendar. Te pusimos un horario de lunes a sábado; ajústalo en Mi perfil → Horarios.</Muted>
         </Card>
       )}
-      <Button title="Agregar servicio" icon="add" onPress={() => setEdit(blank())} />
+      {limit != null && <Muted>Servicios: {usage(rows.length, limit)} que permite tu plan.</Muted>}
+      {limit != null && rows.length >= limit ? (
+        <Button title="Llegaste al límite de tu plan · Ver planes" icon="rocket-outline" variant="outline" onPress={() => router.push("/plan")} />
+      ) : (
+        <Button title="Agregar servicio" icon="add" onPress={() => setEdit(blank())} />
+      )}
       {rows.length === 0 && <Empty title="Todavía no tienes servicios">Por ejemplo: «Consulta inicial», «Instalación de contacto», «Pastel 20 personas».</Empty>}
       {rows.map((s) => (
         <Pressable

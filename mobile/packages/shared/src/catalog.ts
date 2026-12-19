@@ -35,6 +35,14 @@ const ICONS: Record<string, keyof typeof Ionicons.glyphMap> = {
   laptop: "laptop-outline",
   paintbrush: "brush-outline",
   key: "key-outline",
+  coffee: "cafe-outline",
+  baby: "happy-outline",
+  "book-open": "book-outline",
+  plane: "airplane-outline",
+  flower: "flower-outline",
+  "shopping-bag": "bag-handle-outline",
+  shield: "shield-checkmark-outline",
+  bike: "bicycle-outline",
 };
 export const categoryIcon = (name: string): keyof typeof Ionicons.glyphMap => ICONS[name] ?? "star-outline";
 

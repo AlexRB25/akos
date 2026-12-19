@@ -198,8 +198,17 @@ export default function ProProfile() {
           )}
         </Row>
 
-        <Button title="Agendar cita" icon="calendar" onPress={() => book()} disabled={services.length === 0} />
-        <Muted>{pro.auto_accept ? "Tu cita queda confirmada al agendar." : "El profesional confirma tu cita; te avisamos cuando la acepte."}</Muted>
+        {pro.listed === false ? (
+          <Card style={{ borderColor: C.gold, backgroundColor: C.goldSoft }}>
+            <Text style={{ color: C.gold, fontWeight: "700" }}>No recibe citas por ahora</Text>
+            <Muted>Puedes contactarle por teléfono o WhatsApp.</Muted>
+          </Card>
+        ) : (
+          <>
+            <Button title="Agendar cita" icon="calendar" onPress={() => book()} disabled={services.length === 0} />
+            <Muted>{pro.auto_accept ? "Tu cita queda confirmada al agendar." : "El profesional confirma tu cita; te avisamos cuando la acepte."}</Muted>
+          </>
+        )}
 
         {!!pro.about && (
           <Card>
@@ -240,7 +249,7 @@ export default function ProProfile() {
               <Text style={{ fontWeight: "700", color: C.text }}>{priceLabel(s.price_type, s.price)}</Text>
             </Row>
             {!!s.description && <Muted>{s.description}</Muted>}
-            <Button small title="Agendar" variant="dark" onPress={() => book(s.id)} />
+            {pro.listed !== false && <Button small title="Agendar" variant="dark" onPress={() => book(s.id)} />}
           </Card>
         ))}
 

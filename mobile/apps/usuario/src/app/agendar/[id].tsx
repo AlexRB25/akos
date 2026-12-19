@@ -100,6 +100,12 @@ export default function Book() {
       <Text style={{ color: C.muted }}>
         Con <Text style={{ fontWeight: "700", color: C.text }}>{pro.name}</Text>
       </Text>
+      {pro.listed === false && (
+        <Card style={{ borderColor: C.gold, backgroundColor: C.goldSoft }}>
+          <Text style={{ color: C.gold, fontWeight: "700" }}>Este profesional no recibe citas por ahora</Text>
+          <Muted>Puedes contactarle por teléfono o WhatsApp desde su perfil.</Muted>
+        </Card>
+      )}
 
       <H2>1. Servicio</H2>
       {setup.services.length === 0 && <Muted>Este profesional todavía no publica servicios.</Muted>}

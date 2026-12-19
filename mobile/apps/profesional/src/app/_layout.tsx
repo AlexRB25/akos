@@ -12,6 +12,9 @@ function Navigator() {
     if (data.url === "/profesional/agenda") router.push("/");
     else if (data.url === "/profesional/resenas") router.push("/resenas");
     else if (data.url === "/profesional/perfil") router.push("/perfil");
+    else if (data.url === "/profesional/plan") router.push("/plan");
+    else if (data.url === "/profesional/creditos") router.push("/creditos");
+    else if (data.url === "/profesional/promociones") router.push("/promociones");
   });
   return (
     <Stack
@@ -35,6 +38,9 @@ function Navigator() {
       <Stack.Screen name="documentos" options={{ title: "Documentos y verificación" }} />
       <Stack.Screen name="cita-manual" options={{ title: "Agregar cita" }} />
       <Stack.Screen name="notificaciones" options={{ title: "Notificaciones" }} />
+      <Stack.Screen name="plan" options={{ title: "Plan" }} />
+      <Stack.Screen name="creditos" options={{ title: "Créditos" }} />
+      <Stack.Screen name="promociones" options={{ title: "Promociones" }} />
     </Stack>
   );
 }

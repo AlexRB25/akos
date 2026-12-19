@@ -20,6 +20,7 @@ import {
   STATUS_TONE,
   supabase,
   time,
+  trialState,
   useSession,
   whatsappNumber,
   ymd,
@@ -133,6 +134,7 @@ export default function Agenda() {
             <Muted>{pro.suspended ? "No apareces en el mapa. Escríbenos a soporte para revisarlo." : "No apareces en el mapa ni recibes citas. Actívalo en Mi perfil."}</Muted>
           </Card>
         )}
+        <TrialBanner />
         <ErrorText>{error}</ErrorText>
 
         {pending.length > 0 && <Text style={{ fontWeight: "800", fontSize: 17, color: C.text }}>Solicitudes ({pending.length})</Text>}
@@ -250,5 +252,29 @@ export default function Agenda() {
         )}
       </Sheet>
     </View>
+  );
+}
+
+/** Aviso de la prueba gratis: cuando falta una semana o menos, o ya terminó. */
+function TrialBanner() {
+  const { pro } = useSession();
+  const router = useRouter();
+  if (!pro) return null;
+  const state = trialState(pro);
+  if (state.kind !== "expired" && !(state.kind === "trial" && state.daysLeft <= 7)) return null;
+  const expired = state.kind === "expired";
+  return (
+    <Pressable onPress={() => router.push("/plan")}>
+      <Card style={{ borderColor: expired ? C.danger : C.gold, backgroundColor: expired ? C.dangerSoft : C.goldSoft }}>
+        <Text style={{ color: expired ? C.danger : C.gold, fontWeight: "700" }}>
+          {expired ? "Tu prueba gratis terminó" : `Tu prueba gratis termina en ${state.daysLeft === 1 ? "1 día" : `${state.daysLeft} días`}`}
+        </Text>
+        <Muted>
+          {expired
+            ? "Ya no apareces en el mapa ni recibes citas nuevas. Toca para elegir un plan, canjear créditos o pedir más días."
+            : "Toca para ver los planes, canjear créditos o pedir más días."}
+        </Muted>
+      </Card>
+    </Pressable>
   );
 }

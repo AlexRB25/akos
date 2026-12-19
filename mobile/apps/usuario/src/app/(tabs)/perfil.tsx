@@ -1,4 +1,4 @@
-import { Button, Card, H2, Muted, ProfileScreen, proUrl, useSession } from "@akos/shared";
+import { Button, Card, H2, Muted, ProfileScreen, proUrl, ReferralCard, useSession } from "@akos/shared";
 import * as WebBrowser from "expo-web-browser";
 import { Linking } from "react-native";
 
@@ -8,6 +8,7 @@ export default function ProfileTab() {
   const { pro } = useSession();
   return (
     <ProfileScreen signedOut="Entra para agendar citas, calificar y guardar a tus profesionales favoritos.">
+      <ReferralCard />
       <Card>
         <H2>{pro ? "Tu perfil profesional" : "¿Eres profesional?"}</H2>
         <Muted>
