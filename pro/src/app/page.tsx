@@ -8,9 +8,10 @@ import { CategoryIcon } from "@/components/CategoryIcon";
 import { SiteFooter, SiteHeader } from "@/components/SiteHeader";
 import { topCategories, useCategories } from "@/lib/catalog";
 import { money } from "@/lib/format";
+import { benefitText, useAppSettings } from "@/lib/plan";
 import { useSession } from "@/lib/session";
 import { supabase } from "@/lib/supabase";
-import type { Plan } from "@/lib/types";
+import type { Plan, PlanFeature } from "@/lib/types";
 
 const BENEFITS = [
   { icon: MapPinned, title: "Aparece en el mapa", text: "Las personas de tu zona te encuentran por distancia, categoría y especialidad." },
@@ -24,16 +25,21 @@ const BENEFITS = [
 export default function ProLanding() {
   const { session } = useSession();
   const categories = useCategories();
+  const settings = useAppSettings();
   const [plans, setPlans] = useState<Plan[]>([]);
+  const [features, setFeatures] = useState<PlanFeature[]>([]);
 
   useEffect(() => {
-    supabase()
-      .from("plans")
-      .select("*")
-      .eq("active", true)
-      .order("sort")
-      .then(({ data }) => setPlans((data ?? []) as Plan[]));
+    const db = supabase();
+    void Promise.all([
+      db.from("plans").select("*").eq("active", true).order("sort"),
+      db.from("plan_features").select("*").eq("active", true).order("sort"),
+    ]).then(([p, f]) => {
+      setFeatures((f.data ?? []) as PlanFeature[]);
+      setPlans((p.data ?? []) as Plan[]);
+    });
   }, []);
+  const trialDays = settings?.trial_days ?? 0;
 
   const start = session ? "/profesional" : "/registro?siguiente=/profesional";
 
@@ -97,8 +103,10 @@ export default function ProLanding() {
 
         <section id="precios" className="scroll-mt-20 pb-14">
           <h2 className="text-2xl font-extrabold">Precios</h2>
-          <p className="mt-1 text-sm text-muted">Empieza gratis. Cambia a Pro cuando quieras; cancelas cuando quieras.</p>
-          <div className="mt-6 grid gap-4 md:grid-cols-2">
+          <p className="mt-1 text-sm text-muted">
+            {trialDays > 0 ? `Prueba Akos gratis ${trialDays} días.` : "Empieza gratis."} Cambia de plan cuando quieras; cancelas cuando quieras.
+          </p>
+          <div className="mt-6 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
             {plans.map((plan) => (
               <div key={plan.id} className={`card flex flex-col gap-4 ${plan.search_boost > 0 ? "border-brand ring-2 ring-brand/15" : ""}`}>
                 <div className="flex items-center justify-between">
@@ -109,7 +117,18 @@ export default function ProLanding() {
                   {Number(plan.price_mxn) ? money(plan.price_mxn) : "Gratis"}
                   {Number(plan.price_mxn) > 0 && <span className="text-sm font-semibold text-muted"> / {plan.billing_interval === "year" ? "año" : "mes"}</span>}
                 </p>
+                {plan.description && <p className="-mt-2 text-sm text-muted">{plan.description}</p>}
                 <ul className="flex flex-1 flex-col gap-2 text-sm">
+                  {features.flatMap((feature) => {
+                    const text = benefitText(feature, plan.benefits?.[feature.key]);
+                    return text
+                      ? [
+                          <li key={feature.key} className="flex gap-2">
+                            <Check className="size-4 shrink-0 text-brand" /> {text}
+                          </li>,
+                        ]
+                      : [];
+                  })}
                   {plan.features.map((f) => (
                     <li key={f} className="flex gap-2">
                       <Check className="size-4 shrink-0 text-brand" /> {f}
@@ -117,7 +136,7 @@ export default function ProLanding() {
                   ))}
                 </ul>
                 <Link href={Number(plan.price_mxn) > 0 ? (session ? "/profesional/plan" : "/registro?siguiente=/profesional/plan") : start} className={`btn ${plan.search_boost > 0 ? "btn-primary" : ""}`}>
-                  {Number(plan.price_mxn) > 0 ? `Quiero ${plan.name}` : "Empezar gratis"}
+                  {Number(plan.price_mxn) > 0 ? `Quiero ${plan.name}` : trialDays > 0 ? `Probar ${trialDays} días gratis` : "Empezar gratis"}
                 </Link>
               </div>
             ))}

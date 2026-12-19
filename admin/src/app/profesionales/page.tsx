@@ -4,20 +4,22 @@ import { BadgeCheck, ExternalLink, MapPin } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { ProDocuments } from "@/components/Documents";
+import { TrialCredits } from "@/components/TrialCredits";
 import { ActionButton, Avatar, Empty, Modal, PageHeader, Spinner, Stars } from "@/components/ui";
-import { categoryFamily, categoryLabel, isPaying, loadCategories, loadPlans } from "@/lib/catalog";
+import { categoryFamily, categoryLabel, isPaying, loadCategories, loadPlans, TRIAL_LABEL, TRIAL_PILL, trialState } from "@/lib/catalog";
 import { dateShort, dateTime, MODE_LABEL, money, minutes, one, PRICE_LABEL, STATUS_LABEL, STATUS_PILL, ymd } from "@/lib/format";
 import { mediaUrl, must, supabase, WEB_URL } from "@/lib/supabase";
 import type { Appointment, Category, Plan, Pro, Review, Service } from "@/lib/types";
 
 type Owner = { full_name: string; email: string; blocked: boolean };
 type Row = Pro & { owner: Owner | Owner[] | null; pro_categories: { category_id: string }[] };
-type Filter = "todos" | "sin_verificar" | "pago" | "suspendidos" | "pausados";
+type Filter = "todos" | "sin_verificar" | "pago" | "vencidos" | "suspendidos" | "pausados";
 
 const FILTERS: [Filter, string][] = [
   ["todos", "Todos"],
   ["sin_verificar", "Sin verificar"],
   ["pago", "De pago"],
+  ["vencidos", "Prueba vencida"],
   ["suspendidos", "Suspendidos"],
   ["pausados", "Pausados por ellos"],
 ];
@@ -67,6 +69,7 @@ function Pros() {
       if (text && ![p.name, p.headline, p.city, owner?.email, owner?.full_name, p.phone].some((v) => v?.toLowerCase().includes(text))) return false;
       if (filter === "sin_verificar" && (p.verified || !p.active || p.suspended)) return false;
       if (filter === "pago" && !isPaying(p)) return false;
+      if (filter === "vencidos" && trialState(p) !== "vencida") return false;
       if (filter === "suspendidos" && !p.suspended) return false;
       if (filter === "pausados" && p.active) return false;
       if (family && !p.pro_categories.some((c) => family.has(c.category_id))) return false;
@@ -145,7 +148,7 @@ function Pros() {
                     {isPaying(p) ? (
                       <span className="pill pill-brand">{plans.find((x) => x.id === p.plan)?.name ?? p.plan}</span>
                     ) : (
-                      <span className="pill">Gratis</span>
+                      <span className={`pill ${TRIAL_PILL[trialState(p)]}`}>{TRIAL_LABEL[trialState(p)]}</span>
                     )}
                   </td>
                   <td>{p.rating_count ? <Stars value={p.rating_avg} count={p.rating_count} size={12} /> : <span className="text-xs text-muted">—</span>}</td>
@@ -272,6 +275,8 @@ function ProDetail({ pro, cats, plans, onChanged, onClose }: { pro: Row; cats: C
           </div>
           <p className="mt-2 text-xs text-muted">Si el profesional paga con Stripe, el webhook vuelve a poner su plan y fecha en cada cobro.</p>
         </section>
+
+        <TrialCredits key={`${pro.id}-${pro.trial_until}-${pro.credits}`} pro={pro} onChanged={onChanged} />
 
         {/* Datos */}
         <section className="grid gap-4 md:grid-cols-2">

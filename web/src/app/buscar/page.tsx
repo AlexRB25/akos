@@ -6,6 +6,7 @@ import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { ResultsMap } from "@/components/LeafletMap";
 import { currentPosition, LocationPicker, type Place } from "@/components/LocationPicker";
 import { ProListItem } from "@/components/ProListItem";
+import { PromoStrip } from "@/components/PromoStrip";
 import { SiteHeader } from "@/components/SiteHeader";
 import { Empty, Spinner } from "@/components/ui";
 import { categoryById, childrenOf, topCategories, useCategories } from "@/lib/catalog";
@@ -231,6 +232,7 @@ function Search() {
         <aside className="hidden overflow-y-auto border-r border-line p-4 lg:block">{filters}</aside>
         <section className={`min-h-0 overflow-y-auto p-4 ${view === "mapa" ? "hidden lg:block" : ""}`}>
           {error && <p className="error mb-3">{error}</p>}
+          <PromoStrip near={located ? { lat: lat!, lng: lng! } : null} className="mb-4" />
           {results === null ? (
             <Spinner label="Buscando profesionales…" />
           ) : results.length === 0 ? (

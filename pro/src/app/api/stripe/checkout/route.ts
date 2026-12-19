@@ -4,7 +4,7 @@ import { stripe, stripeConfigured } from "@/lib/stripe";
 
 /**
  * Abre Stripe Checkout para el plan de pago de un profesional. Body: { plan: "pro" }. Responde { url }.
- * El precio y el periodo salen de la tabla plans (price_mxn, billing_interval).
+ * El precio es el de Stripe (plans.stripe_price_id) o, si no está sincronizado, price_mxn y billing_interval de la tabla.
  */
 export async function POST(request: Request) {
   if (!stripeConfigured()) return fail(503, "Los pagos todavía no están configurados.");
@@ -29,16 +29,19 @@ export async function POST(request: Request) {
     mode: "subscription",
     customer,
     client_reference_id: pro.id,
+    // El precio que el administrador sincronizó con Stripe; si todavía no hay, uno al momento con el de la tabla.
     line_items: [
-      {
-        quantity: 1,
-        price_data: {
-          currency: "mxn",
-          unit_amount: Math.round(Number(plan.price_mxn) * 100),
-          recurring: { interval: plan.billing_interval === "year" ? "year" : "month" },
-          product_data: { name: `Akos ${plan.name} · ${pro.name}` },
-        },
-      },
+      plan.stripe_price_id
+        ? { quantity: 1, price: plan.stripe_price_id }
+        : {
+            quantity: 1,
+            price_data: {
+              currency: "mxn",
+              unit_amount: Math.round(Number(plan.price_mxn) * 100),
+              recurring: { interval: plan.billing_interval === "year" ? "year" : "month" },
+              product_data: { name: `Akos ${plan.name} · ${pro.name}` },
+            },
+          },
     ],
     metadata,
     subscription_data: { metadata },

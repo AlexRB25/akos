@@ -83,7 +83,19 @@ export type ProCard = Pick<
   | "id" | "kind" | "name" | "headline" | "about" | "avatar_path" | "cover_path" | "phone" | "whatsapp" | "public_email"
   | "website" | "instagram" | "facebook" | "years_experience" | "address" | "city" | "lat" | "lng" | "show_exact_location"
   | "timezone" | "modes" | "home_radius_km" | "auto_accept" | "verified" | "rating_avg" | "rating_count" | "created_at"
-> & { featured: boolean; has_license: boolean; category_ids: string[] };
+> & { featured: boolean; has_license: boolean; category_ids: string[]; /** false = sin plan ni prueba vigente: no recibe citas nuevas. */ listed: boolean };
+
+/** Fila de nearby_promos: promoción de un profesional cercano. */
+export type NearbyPromo = {
+  id: string;
+  pro_id: string;
+  pro_name: string;
+  avatar_path: string | null;
+  title: string;
+  body: string;
+  image_path: string;
+  distance_km: number;
+};
 
 /** Fila de search_pros. */
 export type SearchResult = {

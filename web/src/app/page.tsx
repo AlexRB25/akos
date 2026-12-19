@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { CategoryIcon } from "@/components/CategoryIcon";
 import { ProListItem } from "@/components/ProListItem";
+import { PromoStrip } from "@/components/PromoStrip";
 import { SiteFooter, SiteHeader } from "@/components/SiteHeader";
 import { topCategories, useCategories } from "@/lib/catalog";
 import { PRO_URL } from "@/lib/links";
@@ -69,6 +70,7 @@ export default function Home() {
       </section>
 
       <main className="mx-auto max-w-6xl px-4">
+        <PromoStrip className="pt-10" />
         <section className="py-12">
           <h2 className="text-2xl font-extrabold">Explora por categoría</h2>
           <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">

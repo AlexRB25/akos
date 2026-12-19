@@ -260,5 +260,89 @@ check((await su(`select count(*)::int n from notifications where user_id = $1 an
 await as(Q, `delete from pro_documents where id = $1`, [doc1.id]);
 check((await su(`select count(*)::int n from pro_documents`))[0].n === 0, 'borra el rechazado');
 
+// Planes con beneficios, prueba gratis, créditos y promociones
+check((await as(null, `select * from plan_features`)).length >= 5 && (await as(null, `select trial_days from app_settings`))[0].trial_days === 30, 'catálogo y ajustes públicos');
+check(await err(P, `update app_settings set trial_days = 99`) || (await su(`select trial_days from app_settings`))[0].trial_days === 30, 'pro no cambia ajustes');
+check(await err(A, `delete from plan_features where key = 'fotos'`, [], /Akos/), 'beneficio de Akos no se borra');
+await as(A, `insert into plan_features (key, name) values ('soporte', 'Soporte por WhatsApp')`);
+await as(A, `update plans set benefits = benefits || '{"soporte": true, "fotos": 2, "raro": "x", "cero": 0}' where id = 'free'`);
+const fb = (await su(`select benefits from plans where id = 'free'`))[0].benefits;
+check(fb.soporte === true && fb.fotos === 2 && !('raro' in fb) && !('cero' in fb), 'beneficios se limpian ' + JSON.stringify(fb));
+await as(A, `delete from plan_features where key = 'soporte'`);
+check(!('soporte' in (await su(`select benefits from plans where id = 'free'`))[0].benefits), 'borrar beneficio lo quita de los planes');
+await as(A, `update plans set stripe_price_id = 'price_1' where id = 'pro'`);
+await as(A, `update plans set price_mxn = 249 where id = 'pro'`);
+check((await su(`select stripe_price_id from plans where id = 'pro'`))[0].stripe_price_id === null, 'cambiar precio pide precio nuevo en Stripe');
+check((await as(P, `select plan_limit($1, 'fotos') n`, [pPro.id]))[0].n === 2 && (await as(Q, `select plan_limit($1, 'servicios') n`, [qPro.id]))[0].n === null, 'plan_limit');
+await as(P, `insert into pro_photos (pro_id, path) values ($1, $2)`, [pPro.id, P + '/b.jpg']);
+check(await err(P, `insert into pro_photos (pro_id, path) values ($1, $2)`, [pPro.id, P + '/c.jpg'], /permite 2 fotos/), 'límite de fotos del plan');
+check((await as(null, `select featured from pro_cards where id = $1`, [qPro.id]))[0].featured === true && (await as(null, `select featured from pro_cards where id = $1`, [pPro.id]))[0].featured === false, 'destacado por beneficio');
+
+// Prueba gratis
+const pTrial = (await su(`select trial_until, ref_code from pros where id = $1`, [pPro.id]))[0];
+check(pTrial.trial_until && /^[0-9A-F]{6}$/.test(pTrial.ref_code), 'prueba y código al crear');
+await as(P, `update pros set trial_until = null, credits = 999, ref_code = 'XXXXXX' where id = $1`, [pPro.id]);
+const pT2 = (await su(`select trial_until, credits, ref_code from pros where id = $1`, [pPro.id]))[0];
+check(pT2.trial_until && pT2.credits === 0 && pT2.ref_code === pTrial.ref_code, 'pro no se cambia prueba, créditos ni código');
+await su(`update pros set trial_until = now() - interval '1 day' where id = $1`, [pPro.id]);
+check(!(await as(null, `select * from search_pros(null, null)`)).some((r) => r.id === pPro.id), 'prueba vencida no sale en el mapa');
+check((await as(null, `select listed from pro_cards where id = $1`, [pPro.id]))[0].listed === false, 'perfil dice que no está disponible');
+const free = (await su(`select s.slot from generate_series(1, 14) g(n), available_slots($1, (now() at time zone 'America/Mexico_City')::date + g.n, $2) s limit 1`, [pPro.id, sInst.id]))[0];
+check(free && /no está recibiendo/.test(await err(C, `select book_appointment($1, $2, $3, 'local')`, [pPro.id, sInst.id, free.slot])), 'prueba vencida no recibe citas');
+check((await su(`select run_jobs() r`))[0].r.trial_notices >= 1, 'aviso de prueba vencida');
+check((await su(`select (run_jobs()->>'trial_notices')::int n`))[0].n === 0, 'el aviso no se repite');
+const [ext] = await as(P, `select request_trial_extension('Apenas empecé') id`);
+check(await err(P, `select request_trial_extension('Otra')`, [], /Ya pediste/), 'una extensión pendiente a la vez');
+check(await err(P, `select resolve_trial_extension($1, true, 10)`, [ext.id], /permiso/), 'solo admin extiende');
+await as(A, `select resolve_trial_extension($1, true, 10)`, [ext.id]);
+const tu = (await su(`select trial_until > now() + interval '9 days' ok, trial_notice from pros where id = $1`, [pPro.id]))[0];
+check(tu.ok && tu.trial_notice === 0, 'extensión desde hoy');
+check((await as(null, `select * from search_pros(null, null)`)).some((r) => r.id === pPro.id), 'vuelve al mapa');
+const before = (await su(`select trial_until from pros where id = $1`, [pPro.id]))[0].trial_until;
+check((await as(A, `select extend_trials(5) n`))[0].n === 1, 'extensión general (sin los de pago)');
+check((await su(`select trial_until - $2::timestamptz = interval '5 days' ok from pros where id = $1`, [pPro.id, before]))[0].ok, 'suma 5 días');
+check((await as(A, `select extend_trials(5, true) n`))[0].n === 0, 'solo vencidos');
+
+// Créditos por invitar
+check((await as(C, `select claim_referral($1) n`, [pTrial.ref_code.toLowerCase()]))[0].n === 'Pedro Luz', 'usuario usa el código');
+check((await su(`select credits from pros where id = $1`, [pPro.id]))[0].credits === 10, '10 créditos');
+check((await as(C, `select claim_referral($1) n`, [pTrial.ref_code]))[0].n === null, 'no se cobra dos veces');
+check((await as(P, `select claim_referral($1) n`, [pTrial.ref_code]))[0].n === null, 'no se invita a sí mismo');
+await as(C, `update profiles set referred_by = null where id = $1`, [C]);
+check((await su(`select referred_by from profiles where id = $1`, [C]))[0].referred_by === pPro.id, 'usuario no borra quién lo invitó');
+check(await err(P, `select redeem_credits()`, [], /Necesitas 100/), 'faltan créditos');
+check(await err(P, `insert into credit_ledger (pro_id, amount, reason) values ($1, 500, 'admin')`, [pPro.id]), 'pro no se da créditos');
+await as(A, `insert into credit_ledger (pro_id, amount, reason, note) values ($1, 95, 'admin', 'Regalo')`, [pPro.id]);
+const tBefore = (await su(`select trial_until from pros where id = $1`, [pPro.id]))[0].trial_until;
+await as(P, `select redeem_credits()`);
+const red = (await su(`select credits, trial_until - $2::timestamptz = interval '30 days' ok from pros where id = $1`, [pPro.id, tBefore]))[0];
+check(red.credits === 5 && red.ok, 'canje = 30 días ' + JSON.stringify(red));
+check(await err(Q, `select redeem_credits()`, [], /Necesitas|plan de pago/), 'con plan de pago no canjea aquí');
+
+// Promociones
+await as(A, `update plans set benefits = benefits || '{"promociones": 1}' where id = 'free'`);
+const [pm] = await as(P, `insert into promos (pro_id, title, body, image_path, radius_km, status, clicks) values ($1, '2x1 en instalaciones', 'Solo diciembre', $2, 900, 'aprobada', 50) returning *`, [pPro.id, P + '/promo.jpg']);
+check(pm.status === 'pendiente' && pm.clicks === 0 && pm.radius_km === 50, 'promo entra pendiente y con radio máximo');
+check(await err(P, `insert into promos (pro_id, title, image_path) values ($1, 'Otra promo', $2)`, [pPro.id, P + '/b.jpg'], /permite 1/), 'límite de promociones');
+check(await err(C, `insert into promos (pro_id, title, image_path) values ($1, 'Hack promo', $2)`, [pPro.id, C + '/x.jpg']), 'promo ajena');
+check((await as(null, `select * from nearby_promos(19.25, -103.72)`)).length === 0, 'pendiente no se ve');
+await as(A, `update promos set status = 'aprobada' where id = $1`, [pm.id]);
+check((await su(`select count(*)::int n from notifications where user_id = $1 and title = 'Tu promoción ya se ve'`, [P]))[0].n === 1, 'aviso de promo aprobada');
+check((await as(null, `select * from nearby_promos(19.25, -103.72)`)).length === 1, 'se ve cerca');
+check((await as(null, `select * from nearby_promos(20.67, -103.35)`)).length === 0, 'no se ve lejos (Guadalajara)');
+check((await as(null, `select * from nearby_promos(null, null)`)).length === 0, 'sin ubicación no hay promos');
+await as(null, `select promo_click($1)`, [pm.id]);
+await as(C, `select promo_click($1)`, [pm.id]);
+check((await su(`select clicks from promos where id = $1`, [pm.id]))[0].clicks === 2, 'clics');
+await as(P, `update promos set title = '3x1 en instalaciones' where id = $1`, [pm.id]);
+check((await su(`select status from promos where id = $1`, [pm.id]))[0].status === 'pendiente', 'editar la vuelve a revisar');
+check((await as(C, `select * from promos`)).length === 0, 'promos privadas fuera de nearby_promos');
+
+// Categoría nueva antes de «Otros servicios»
+const [rq4] = await as(Q, `insert into category_requests (pro_id, name) values ($1, 'Barista') returning *`, [qPro.id]);
+const bar = (await as(A, `select resolve_category_request($1, true, null, null, '', 'coffee') c`, [rq4.id]))[0].c;
+const order = await su(`select slug, icon from categories where parent_id is null order by sort`);
+check(order[order.length - 1].slug === 'otros' && order.find((c) => c.slug === 'barista')?.icon === 'coffee', 'nueva profesión antes de Otros, con ícono');
+
 console.log(`\n${ok} bien, ${fail} mal`);
 process.exit(fail ? 1 : 0);

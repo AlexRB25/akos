@@ -21,9 +21,36 @@ export type Plan = {
   price_mxn: number;
   billing_interval: "month" | "year";
   search_boost: number;
+  /** Líneas extra de la página de precios (los beneficios salen de benefits). */
   features: string[];
   active: boolean;
   sort: number;
+  /** {"fotos": 10, "servicios": true}: número = cuántos, true = ilimitado o incluido, ausente = no lo incluye. */
+  benefits: Record<string, number | boolean>;
+  description: string;
+  stripe_product_id: string | null;
+  stripe_price_id: string | null;
+};
+
+/** Beneficio del catálogo (plan_features). system = lo aplica Akos. */
+export type PlanFeature = {
+  key: string;
+  name: string;
+  kind: "si_no" | "cantidad";
+  unit: string;
+  description: string;
+  system: boolean;
+  sort: number;
+  active: boolean;
+};
+
+/** Ajustes generales (app_settings, una fila). */
+export type AppSettings = {
+  trial_days: number;
+  referral_credits: number;
+  credits_per_month: number;
+  promo_review: boolean;
+  promo_max_radius_km: number;
 };
 
 export type Category = {
@@ -74,6 +101,11 @@ export type Pro = {
   verified: boolean;
   /** Dijo «mi profesión no tiene especialidad» aunque su categoría tenga subcategorías. */
   no_specialty: boolean;
+  /** Hasta cuándo sale en el mapa sin plan de pago (null = sin vencimiento). */
+  trial_until: string | null;
+  credits: number;
+  /** Código de su enlace para invitar (?ref=). */
+  ref_code: string;
   active: boolean;
   suspended: boolean;
   rating_avg: number;
@@ -236,5 +268,47 @@ export type ProDocument = {
   status: "pendiente" | "aprobado" | "rechazado";
   admin_note: string;
   created_at: string;
+  reviewed_at: string | null;
+};
+
+/** Solicitud de más días de prueba. */
+export type TrialExtension = {
+  id: string;
+  pro_id: string;
+  reason: string;
+  status: "pendiente" | "aprobada" | "rechazada";
+  days: number | null;
+  admin_note: string;
+  created_at: string;
+  resolved_at: string | null;
+};
+
+/** Movimiento de créditos: referido (+), canje (−) o ajuste del administrador. */
+export type CreditEntry = {
+  id: string;
+  pro_id: string;
+  amount: number;
+  reason: "referido" | "canje" | "admin";
+  note: string;
+  user_id: string | null;
+  created_at: string;
+};
+
+/** Promoción en banner que ven los usuarios cerca del profesional (imagen en el bucket media). */
+export type Promo = {
+  id: string;
+  pro_id: string;
+  title: string;
+  body: string;
+  image_path: string;
+  radius_km: number;
+  starts_on: string;
+  ends_on: string | null;
+  status: "pendiente" | "aprobada" | "rechazada";
+  admin_note: string;
+  paused: boolean;
+  clicks: number;
+  created_at: string;
+  updated_at: string;
   reviewed_at: string | null;
 };

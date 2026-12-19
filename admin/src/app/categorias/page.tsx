@@ -3,7 +3,7 @@
 import { ArrowDown, ArrowUp, ChevronDown, ChevronRight, Pencil, Plus, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { CategoryIcon } from "@/components/CategoryIcon";
+import { CategoryIcon, IconPicker } from "@/components/CategoryIcon";
 import { ActionButton, Empty, Modal, PageHeader, Spinner } from "@/components/ui";
 import { loadCategories } from "@/lib/catalog";
 import { dbError, must, supabase } from "@/lib/supabase";
@@ -283,6 +283,7 @@ function Editor({ draft, parents, hasChildren, onClose, onSaved }: { draft: Draf
             <CategoryIcon name={d.icon} className="size-5 text-white" />
           </span>
         </div>
+        <IconPicker value={d.icon} onChange={(icon) => setD({ ...d, icon })} />
         <div className="grid grid-cols-2 gap-3">
           <label className="label">
             Orden

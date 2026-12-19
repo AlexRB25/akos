@@ -33,7 +33,7 @@ type Stats = {
 export default function Overview() {
   const [stats, setStats] = useState<Stats | null>(null);
   const [error, setError] = useState("");
-  const [pending, setPending] = useState({ solicitudes: 0, verificacion: 0 });
+  const [pending, setPending] = useState({ solicitudes: 0, verificacion: 0, pruebas: 0, promociones: 0 });
 
   useEffect(() => {
     loadPendingCounts().then(setPending);
@@ -99,6 +99,24 @@ export default function Overview() {
             </Link>
           }
           hint="Profesiones o especialidades que pidieron agregar"
+        />
+        <StatTile
+          label="Extensiones de prueba"
+          value={
+            <Link href="/pruebas" className={pending.pruebas ? "text-brand" : ""}>
+              {pending.pruebas}
+            </Link>
+          }
+          hint="Profesionales que piden más días gratis"
+        />
+        <StatTile
+          label="Promociones por revisar"
+          value={
+            <Link href="/promociones" className={pending.promociones ? "text-brand" : ""}>
+              {pending.promociones}
+            </Link>
+          }
+          hint="Banners esperando aprobación"
         />
       </div>
       <div className="mt-6 grid gap-4 lg:grid-cols-2">

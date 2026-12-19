@@ -114,6 +114,9 @@ function Booking() {
         </div>
       </Link>
       {myPro?.id === pro.id && <p className="notice mt-4">Este es tu perfil profesional: así lo ven tus clientes, pero no puedes agendar contigo.</p>}
+      {pro.listed === false && myPro?.id !== pro.id && (
+        <p className="notice mt-4">Este profesional no está recibiendo citas por ahora. Puedes contactarlo desde su perfil.</p>
+      )}
 
       <div className="mt-6 grid gap-4 lg:grid-cols-[1fr_320px]">
         <div className="flex flex-col gap-4">

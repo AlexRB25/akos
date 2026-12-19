@@ -137,9 +137,13 @@ export default function ProfilePage() {
             <ActionButton className={`btn ${favorite ? "border-brand text-brand" : ""}`} onAction={toggleFavorite}>
               <Heart className={`size-4 ${favorite ? "fill-brand" : ""}`} /> {favorite ? "Guardado" : "Guardar"}
             </ActionButton>
-            <Link href={`/agendar/${pro.id}`} className="btn btn-primary">
-              Agendar cita
-            </Link>
+            {pro.listed === false ? (
+              <span className="btn cursor-default opacity-70">No recibe citas por ahora</span>
+            ) : (
+              <Link href={`/agendar/${pro.id}`} className="btn btn-primary">
+                Agendar cita
+              </Link>
+            )}
           </div>
         </div>
 
@@ -183,9 +187,11 @@ export default function ProfilePage() {
                         </p>
                       </div>
                       <span className="font-bold">{priceLabel(s.price_type, s.price)}</span>
-                      <Link href={`/agendar/${pro.id}?servicio=${s.id}`} className="btn btn-sm btn-dark">
-                        Agendar
-                      </Link>
+                      {pro.listed !== false && (
+                        <Link href={`/agendar/${pro.id}?servicio=${s.id}`} className="btn btn-sm btn-dark">
+                          Agendar
+                        </Link>
+                      )}
                     </li>
                   ))}
                 </ul>

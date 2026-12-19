@@ -1,11 +1,13 @@
 "use client";
 
 import { ArrowDown, ArrowUp, Pencil, Plus } from "lucide-react";
+import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { ActionButton, Empty, Modal, PageHeader, Spinner } from "@/components/ui";
 import { categoryPath, useCategories } from "@/lib/catalog";
 import { minutes, MODE_LABEL, priceLabel } from "@/lib/format";
 import { useLoader } from "@/lib/hooks";
+import { usage, usePlanLimit } from "@/lib/plan";
 import { useSession } from "@/lib/session";
 import { dbError, supabase } from "@/lib/supabase";
 import type { Mode, PriceType, Pro, Service } from "@/lib/types";
@@ -14,6 +16,7 @@ export default function Services() {
   const { pro } = useSession();
   const [rows, setRows] = useState<Service[] | null>(null);
   const [editing, setEditing] = useState<Service | "new" | null>(null);
+  const limit = usePlanLimit(pro?.id, "servicios");
 
   const load = useCallback(async () => {
     if (!pro) return;
@@ -23,7 +26,8 @@ export default function Services() {
 
   useLoader(load);
 
-  if (!pro || rows === null) return <Spinner />;
+  if (!pro || rows === null || limit === undefined) return <Spinner />;
+  const full = limit !== null && rows.length >= limit;
 
   async function move(index: number, delta: number) {
     const list = [...rows!];
@@ -37,13 +41,22 @@ export default function Services() {
     <>
       <PageHeader
         title="Servicios"
-        subtitle="Lo que tus clientes eligen al agendar. La duración aparta el tiempo en tu agenda."
+        subtitle={`Lo que tus clientes eligen al agendar. La duración aparta el tiempo en tu agenda. ${usage(rows.length, limit)} servicios${limit === null ? "" : " de tu plan"}.`}
         actions={
-          <button type="button" className="btn btn-primary" onClick={() => setEditing("new")}>
+          <button type="button" className="btn btn-primary" disabled={full} onClick={() => setEditing("new")}>
             <Plus className="size-4" /> Nuevo servicio
           </button>
         }
       />
+      {full && (
+        <p className="notice mb-4">
+          {limit === 0 ? "Tu plan no incluye servicios." : `Llegaste a los ${limit} servicios de tu plan.`}{" "}
+          <Link href="/profesional/plan" className="font-bold underline">
+            Mejora tu plan
+          </Link>{" "}
+          para agregar más.
+        </p>
+      )}
       {rows.length === 0 ? (
         <Empty title="Agrega tu primer servicio">Sin servicios nadie puede agendar contigo. Ejemplo: «Consulta inicial · 60 min · $500».</Empty>
       ) : (

@@ -8,6 +8,15 @@ import { fail } from "@/lib/server";
  */
 export async function GET(request: Request) {
   const params = new URL(request.url).searchParams;
+  // Ubicación aproximada por IP (ciudad) que Vercel pone en cada petición; sirve para las promociones cercanas.
+  if (params.has("ip")) {
+    const ipLat = Number(request.headers.get("x-vercel-ip-latitude"));
+    const ipLng = Number(request.headers.get("x-vercel-ip-longitude"));
+    const ok = request.headers.has("x-vercel-ip-latitude") && Number.isFinite(ipLat) && Number.isFinite(ipLng);
+    return Response.json(ok ? { lat: ipLat, lng: ipLng, city: decodeURIComponent(request.headers.get("x-vercel-ip-city") ?? "") } : {}, {
+      headers: { "Cache-Control": "private, no-store" },
+    });
+  }
   const headers = { "User-Agent": `Akos/1.0 (${process.env.SITE_URL ?? "localhost"})` };
   const lat = Number(params.get("lat"));
   const lng = Number(params.get("lng"));

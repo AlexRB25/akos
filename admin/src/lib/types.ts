@@ -18,9 +18,67 @@ export type Plan = {
   price_mxn: number;
   billing_interval: "month" | "year";
   search_boost: number;
+  /** Líneas extra de texto en la página de precios. */
   features: string[];
   active: boolean;
   sort: number;
+  /** {"fotos": 10, "servicios": true}: número = cuántos, true = ilimitado/incluido; sin la clave = no lo incluye. */
+  benefits: Record<string, number | boolean>;
+  description: string;
+  stripe_product_id: string | null;
+  stripe_price_id: string | null;
+  stripe_synced_at: string | null;
+};
+
+/** Catálogo de beneficios; system = lo aplica Akos (límites reales), los demás solo se muestran. */
+export type PlanFeature = {
+  key: string;
+  name: string;
+  kind: "si_no" | "cantidad";
+  unit: string;
+  description: string;
+  system: boolean;
+  sort: number;
+  active: boolean;
+};
+
+export type AppSettings = {
+  id: number;
+  trial_days: number;
+  referral_credits: number;
+  credits_per_month: number;
+  promo_review: boolean;
+  promo_max_radius_km: number;
+  updated_at: string;
+};
+
+export type TrialExtension = {
+  id: string;
+  pro_id: string;
+  reason: string;
+  status: "pendiente" | "aprobada" | "rechazada";
+  days: number | null;
+  admin_note: string;
+  created_at: string;
+  resolved_at: string | null;
+};
+
+export type Promo = {
+  id: string;
+  pro_id: string;
+  title: string;
+  body: string;
+  image_path: string;
+  radius_km: number;
+  starts_on: string;
+  ends_on: string | null;
+  status: "pendiente" | "aprobada" | "rechazada";
+  admin_note: string;
+  paused: boolean;
+  clicks: number;
+  created_at: string;
+  updated_at: string;
+  reviewed_at: string | null;
 };
 
 export type Category = {
@@ -70,6 +128,10 @@ export type Pro = {
   verified: boolean;
   /** Dijo «mi profesión no tiene especialidad» aunque su categoría tenga subcategorías. */
   no_specialty: boolean;
+  /** Fin de la prueba gratis; null = sin vencimiento. */
+  trial_until: string | null;
+  credits: number;
+  ref_code: string | null;
   active: boolean;
   suspended: boolean;
   rating_avg: number;

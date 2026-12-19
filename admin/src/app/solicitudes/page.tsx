@@ -3,6 +3,7 @@
 import { ExternalLink } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
+import { IconPicker } from "@/components/CategoryIcon";
 import {
   ActionButton,
   Empty,
@@ -248,6 +249,7 @@ function Resolve({
 }) {
   const [name, setName] = useState(row.name);
   const [note, setNote] = useState("");
+  const [icon, setIcon] = useState("star");
   // Mismo nivel que pide: profesión nueva → categorías principales; especialidad → subcategorías de esa categoría.
   const options = row.parent_id
     ? cats.filter((c) => c.parent_id === row.parent_id)
@@ -268,6 +270,7 @@ function Resolve({
       p_category: mode === "juntar" ? target : null,
       p_name: mode === "aprobar" ? name.trim() : null,
       p_note: note.trim(),
+      p_icon: mode === "aprobar" && !row.parent_id ? icon : "",
     });
     if (error) throw new Error(dbError(error));
     await onDone();
@@ -305,10 +308,16 @@ function Resolve({
               autoFocus
             />
             <span className="text-muted">
-              Corrige la ortografía si hace falta.{" "}
-              {parentName ? "" : "Después puedes ponerle ícono en Categorías."}
+              Corrige la ortografía si hace falta.
             </span>
           </label>
+        )}
+        {mode === "aprobar" && !parentName && (
+          <div className="label">
+            Ícono de la categoría
+            <IconPicker value={icon} onChange={setIcon} />
+            <span className="text-muted">Queda antes de «Otros servicios»; el orden se cambia en Categorías.</span>
+          </div>
         )}
         {mode === "juntar" && (
           <label className="label">

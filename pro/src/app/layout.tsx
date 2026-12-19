@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Montserrat } from "next/font/google";
+import { ReferralCapture } from "@/components/ReferralCapture";
 import { SessionProvider } from "@/lib/session";
 import "./globals.css";
 
@@ -17,7 +18,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="es" className={`h-full antialiased ${montserrat.variable}`}>
       <body className="min-h-full">
-        <SessionProvider>{children}</SessionProvider>
+        <SessionProvider>
+          <ReferralCapture />
+          {children}
+        </SessionProvider>
       </body>
     </html>
   );

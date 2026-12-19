@@ -8,9 +8,11 @@ import {
   Crown,
   FileCheck,
   Flag,
+  Hourglass,
   Inbox,
   LayoutGrid,
   LogOut,
+  Megaphone,
   Menu,
   Star,
   Users,
@@ -23,7 +25,7 @@ import { Spinner } from "@/components/ui";
 import { authErrorMessage } from "@/lib/auth-errors";
 import { supabase, supabaseConfigured } from "@/lib/supabase";
 
-type Counts = { solicitudes: number; verificacion: number };
+type Counts = { solicitudes: number; verificacion: number; pruebas: number; promociones: number };
 
 const NAV: { href: string; label: string; icon: LucideIcon; count?: keyof Counts }[] = [
   { href: "/", label: "Resumen", icon: ChartColumn },
@@ -32,6 +34,8 @@ const NAV: { href: string; label: string; icon: LucideIcon; count?: keyof Counts
   { href: "/verificacion", label: "Verificación", icon: FileCheck, count: "verificacion" },
   { href: "/categorias", label: "Categorías", icon: LayoutGrid },
   { href: "/solicitudes", label: "Solicitudes", icon: Inbox, count: "solicitudes" },
+  { href: "/pruebas", label: "Pruebas gratis", icon: Hourglass, count: "pruebas" },
+  { href: "/promociones", label: "Promociones", icon: Megaphone, count: "promociones" },
   { href: "/citas", label: "Citas", icon: CalendarDays },
   { href: "/resenas", label: "Reseñas", icon: Star },
   { href: "/reportes", label: "Reportes", icon: Flag },
@@ -49,7 +53,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null | undefined>(undefined);
   const [isAdmin, setIsAdmin] = useState<boolean | undefined>(undefined);
   const [open, setOpen] = useState(false);
-  const [counts, setCounts] = useState<Counts>({ solicitudes: 0, verificacion: 0 });
+  const [counts, setCounts] = useState<Counts>({ solicitudes: 0, verificacion: 0, pruebas: 0, promociones: 0 });
   const path = usePathname();
 
   useEffect(() => {
@@ -137,14 +141,21 @@ export function AdminShell({ children }: { children: ReactNode }) {
   );
 }
 
-/** Solicitudes de profesión/especialidad pendientes y profesionales con documentos por revisar. */
+/** Pendientes: solicitudes de profesión, profesionales con documentos, extensiones de prueba y promociones por revisar. */
 export async function loadPendingCounts(): Promise<Counts> {
   const db = supabase();
-  const [req, docs] = await Promise.all([
+  const [req, docs, ext, promos] = await Promise.all([
     db.from("category_requests").select("id", { count: "exact", head: true }).eq("status", "pendiente"),
     db.from("pro_documents").select("pro_id").eq("status", "pendiente").limit(5000),
+    db.from("trial_extensions").select("id", { count: "exact", head: true }).eq("status", "pendiente"),
+    db.from("promos").select("id", { count: "exact", head: true }).eq("status", "pendiente"),
   ]);
-  return { solicitudes: req.count ?? 0, verificacion: new Set((docs.data ?? []).map((d: { pro_id: string }) => d.pro_id)).size };
+  return {
+    solicitudes: req.count ?? 0,
+    verificacion: new Set((docs.data ?? []).map((d: { pro_id: string }) => d.pro_id)).size,
+    pruebas: ext.count ?? 0,
+    promociones: promos.count ?? 0,
+  };
 }
 
 function Center({ children }: { children: ReactNode }) {

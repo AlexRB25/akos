@@ -1,9 +1,11 @@
 "use client";
 
 import { ArrowLeft, ArrowRight, Trash2, Upload } from "lucide-react";
+import Link from "next/link";
 import { useCallback, useState } from "react";
 import { ActionButton, Empty, PageHeader, Spinner } from "@/components/ui";
 import { useLoader } from "@/lib/hooks";
+import { usage, usePlanLimit } from "@/lib/plan";
 import { useSession } from "@/lib/session";
 import { dbError, mediaUrl, supabase, uploadMedia } from "@/lib/supabase";
 import type { ProPhoto } from "@/lib/types";
@@ -15,6 +17,7 @@ export default function Photos() {
   const [photos, setPhotos] = useState<ProPhoto[] | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const limit = usePlanLimit(pro?.id, "fotos");
 
   const load = useCallback(async () => {
     if (!pro) return;
@@ -24,7 +27,8 @@ export default function Photos() {
 
   useLoader(load);
 
-  if (!pro || !session || photos === null) return <Spinner />;
+  if (!pro || !session || photos === null || limit === undefined) return <Spinner />;
+  const full = limit !== null && photos.length >= limit;
 
   async function upload(files: FileList | null) {
     if (!files?.length) return;
@@ -32,7 +36,9 @@ export default function Photos() {
     setError("");
     try {
       let sort = photos!.length;
-      for (const file of Array.from(files)) {
+      const room = limit == null ? files.length : Math.max(0, limit - photos!.length);
+      if (room < files.length) setError(`Tu plan permite ${limit} fotos: se suben solo ${room}.`);
+      for (const file of Array.from(files).slice(0, room)) {
         if (file.size > MAX_MB * 1024 * 1024) throw new Error(`${file.name} pesa más de ${MAX_MB} MB.`);
         const { path, error: uploadError } = await uploadMedia(session!.user.id, file);
         if (uploadError) throw new Error(dbError(uploadError));
@@ -62,14 +68,23 @@ export default function Photos() {
     <>
       <PageHeader
         title="Fotos de trabajos"
-        subtitle={`Muestra lo que haces (hasta 60 fotos, ${MAX_MB} MB cada una). La primera sale primero en tu perfil.`}
+        subtitle={`Muestra lo que haces (${usage(photos.length, limit)} fotos${limit === null ? "" : " de tu plan"}, ${MAX_MB} MB cada una). La primera sale primero en tu perfil.`}
         actions={
-          <label className={`btn btn-primary cursor-pointer ${busy ? "pointer-events-none opacity-50" : ""}`}>
+          <label className={`btn btn-primary cursor-pointer ${busy || full ? "pointer-events-none opacity-50" : ""}`}>
             <Upload className="size-4" /> {busy ? "Subiendo…" : "Subir fotos"}
             <input type="file" multiple accept="image/jpeg,image/png,image/webp" className="hidden" onChange={(event) => void upload(event.target.files)} />
           </label>
         }
       />
+      {full && (
+        <p className="notice mb-4">
+          {limit === 0 ? "Tu plan no incluye fotos de trabajos." : `Llegaste a las ${limit} fotos de tu plan.`}{" "}
+          <Link href="/profesional/plan" className="font-bold underline">
+            Mejora tu plan
+          </Link>{" "}
+          para subir más.
+        </p>
+      )}
       {error && <p className="error mb-4">{error}</p>}
       {photos.length === 0 ? (
         <Empty title="Aún no subes fotos">Los perfiles con fotos de sus trabajos reciben más citas.</Empty>
