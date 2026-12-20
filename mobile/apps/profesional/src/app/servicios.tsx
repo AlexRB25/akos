@@ -128,6 +128,7 @@ export default function Services() {
           <Muted>Agrega tus servicios para que te puedan agendar. Te pusimos un horario de lunes a sábado; ajústalo en Mi perfil → Horarios.</Muted>
         </Card>
       )}
+      <Button title="Horario de trabajo (días y horas)" icon="time-outline" variant="outline" onPress={() => router.push("/horarios")} />
       {limit != null && <Muted>Servicios: {usage(rows.length, limit)} que permite tu plan.</Muted>}
       {limit != null && rows.length >= limit ? (
         <Button title="Llegaste al límite de tu plan · Ver planes" icon="rocket-outline" variant="outline" onPress={() => router.push("/plan")} />

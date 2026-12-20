@@ -15,7 +15,7 @@ import {
   type TextInputProps,
   type ViewStyle,
 } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { initials } from "./format";
 import { mediaUrl } from "./supabase";
@@ -216,11 +216,13 @@ export function Row({ children, style }: PropsWithChildren<{ style?: StyleProp<V
 }
 
 export function Sheet({ visible, title, onClose, children }: PropsWithChildren<{ visible: boolean; title: string; onClose: () => void }>) {
+  // Deja libre la barra de navegación de Android (con la pantalla de borde a borde tapaba el último botón).
+  const insets = useSafeAreaInsets();
   return (
     <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
       <Pressable style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.45)", justifyContent: "flex-end" }} onPress={onClose}>
         <Pressable style={{ backgroundColor: C.surface, borderTopLeftRadius: 20, borderTopRightRadius: 20, maxHeight: "90%" }} onPress={() => {}}>
-          <ScrollView contentContainerStyle={{ padding: 20, gap: 12 }} keyboardShouldPersistTaps="handled">
+          <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: 24 + Math.max(insets.bottom, 16), gap: 12 }} keyboardShouldPersistTaps="handled">
             <Row style={{ justifyContent: "space-between" }}>
               <H2>{title}</H2>
               <Pressable onPress={onClose} hitSlop={10}>
