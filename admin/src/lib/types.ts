@@ -91,6 +91,31 @@ export type Category = {
   active: boolean;
   /** Pide cédula o certificado (solo en categorías de nivel 1; las subcategorías lo heredan). */
   requires_license: boolean;
+  /** Imagen de la tarjeta en el inicio de la app (bucket media); vacía = se usa el ícono. */
+  image_path?: string;
+  created_at: string;
+};
+
+/** Espacio del carrusel del inicio (oferta, descuento, noticia o anuncio), por zona o en todas. */
+export type Banner = {
+  id: string;
+  kind: "oferta" | "descuento" | "noticia" | "anuncio";
+  title: string;
+  body: string;
+  image_path: string;
+  pro_id: string | null;
+  url: string;
+  zone_name: string;
+  lat: number | null;
+  lng: number | null;
+  radius_km: number;
+  sponsor: string;
+  price_mxn: number;
+  starts_on: string;
+  ends_on: string | null;
+  sort: number;
+  active: boolean;
+  clicks: number;
   created_at: string;
 };
 

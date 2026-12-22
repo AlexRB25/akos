@@ -34,6 +34,22 @@ export type Category = {
   icon: string;
   sort: number;
   active: boolean;
+  /** Imagen de la tarjeta (bucket media); vacía = se usa el ícono. */
+  image_path?: string;
+};
+
+/** Fila de carousel: espacio del administrador (banner) o promoción de un profesional cercano. */
+export type CarouselItem = {
+  id: string;
+  source: "banner" | "promo";
+  kind: "oferta" | "descuento" | "noticia" | "anuncio";
+  title: string;
+  body: string;
+  image_path: string;
+  pro_id: string | null;
+  pro_name: string | null;
+  url: string;
+  distance_km: number | null;
 };
 
 /** Fila completa de pros (solo la ve su dueño). */

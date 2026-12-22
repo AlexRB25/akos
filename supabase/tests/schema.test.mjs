@@ -344,5 +344,26 @@ const bar = (await as(A, `select resolve_category_request($1, true, null, null, 
 const order = await su(`select slug, icon from categories where parent_id is null order by sort`);
 check(order[order.length - 1].slug === 'otros' && order.find((c) => c.slug === 'barista')?.icon === 'coffee', 'nueva profesión antes de Otros, con ícono');
 
+
+// Carrusel por zona y categorías con imagen
+await as(A, `update categories set image_path = 'x/cat.jpg' where slug = 'barista'`);
+check((await as(null, `select image_path from categories where slug = 'barista'`))[0].image_path === 'x/cat.jpg', 'imagen de categoría');
+await as(A, `update promos set status = 'aprobada' where id = $1`, [pm.id]);
+const [bAll] = await as(A, `insert into banners (kind, title, image_path, sort) values ('noticia', 'Akos llega a Colima', 'a/n.jpg', 2) returning *`);
+const [bCol] = await as(A, `insert into banners (kind, title, image_path, zone_name, lat, lng, radius_km, sort, pro_id) values ('descuento', '50 % en Colima', 'a/c.jpg', 'Colima', 19.24, -103.72, 30, 1, $1) returning *`, [pPro.id]);
+await as(A, `insert into banners (title, image_path, zone_name, lat, lng, radius_km) values ('Solo Guadalajara', 'a/g.jpg', 'GDL', 20.67, -103.35, 20)`);
+await as(A, `insert into banners (title, image_path, ends_on, starts_on) values ('Vencido', 'a/v.jpg', current_date - 1, current_date - 5)`);
+const car = await as(null, `select * from carousel(19.25, -103.72)`);
+check(car.length === 3 && car[0].id === bCol.id && car[1].id === bAll.id && car[2].source === 'promo', 'carrusel: zona, general y promo ' + JSON.stringify(car.map((c) => c.title)));
+check(car[0].pro_name !== null && car[0].distance_km !== null, 'banner con profesional y distancia');
+const carG = await as(null, `select title from carousel(20.67, -103.35)`);
+check(carG.length === 2 && carG.some((c) => c.title === 'Solo Guadalajara'), 'carrusel de otra zona');
+check((await as(null, `select * from carousel(null, null)`)).length === 1, 'sin ubicación solo lo general');
+check(await err(null, `select * from banners`), 'banners no se leen directo');
+check(await err(C, `insert into banners (title, image_path) values ('Hack', 'x/y.jpg')`), 'solo admin crea banners');
+await as(null, `select banner_click($1)`, [bCol.id]);
+check((await su(`select clicks from banners where id = $1`, [bCol.id]))[0].clicks === 1, 'clic de banner');
+check((await as(null, `select * from search_pros(19.25, -103.72, 50)`)).length >= 1, 'búsqueda con orden por plan');
+
 console.log(`\n${ok} bien, ${fail} mal`);
 process.exit(fail ? 1 : 0);

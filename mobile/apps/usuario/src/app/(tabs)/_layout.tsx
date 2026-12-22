@@ -13,15 +13,17 @@ export default function TabsLayout() {
       screenOptions={{
         tabBarActiveTintColor: C.brand,
         tabBarInactiveTintColor: C.muted,
+        tabBarLabelStyle: { fontWeight: "700" },
         headerStyle: { backgroundColor: C.ink },
         headerTintColor: "#fff",
         headerTitleStyle: { fontWeight: "800" },
         sceneStyle: { backgroundColor: C.background },
       }}
     >
-      <Tabs.Screen name="index" options={{ title: "Explorar", headerShown: false, tabBarIcon: icon("map") }} />
-      <Tabs.Screen name="citas" options={{ title: "Mis citas", tabBarIcon: icon("calendar") }} />
-      <Tabs.Screen name="favoritos" options={{ title: "Favoritos", tabBarIcon: icon("heart") }} />
+      <Tabs.Screen name="index" options={{ title: "Inicio", headerShown: false, tabBarIcon: icon("home") }} />
+      <Tabs.Screen name="mapa" options={{ title: "Mapa", headerShown: false, tabBarIcon: icon("location") }} />
+      <Tabs.Screen name="citas" options={{ title: "Reservas", tabBarIcon: icon("clipboard") }} />
+      <Tabs.Screen name="bandeja" options={{ title: "Bandeja", tabBarIcon: icon("chatbubble-ellipses") }} />
       <Tabs.Screen name="perfil" options={{ title: "Perfil", tabBarIcon: icon("person") }} />
     </Tabs>
   );

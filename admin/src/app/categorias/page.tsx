@@ -6,7 +6,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { CategoryIcon, IconPicker } from "@/components/CategoryIcon";
 import { ActionButton, Empty, Modal, PageHeader, Spinner } from "@/components/ui";
 import { loadCategories } from "@/lib/catalog";
-import { dbError, must, supabase } from "@/lib/supabase";
+import { dbError, mediaUrl, must, removeImage, supabase, uploadImage } from "@/lib/supabase";
 import type { Category } from "@/lib/types";
 
 const slugify = (text: string) =>
@@ -18,7 +18,7 @@ const slugify = (text: string) =>
     .replace(/^-+|-+$/g, "")
     .slice(0, 60);
 
-type Draft = { id?: string; parent_id: string | null; name: string; slug: string; icon: string; sort: number; active: boolean; requires_license: boolean };
+type Draft = { id?: string; parent_id: string | null; name: string; slug: string; icon: string; image_path: string; sort: number; active: boolean; requires_license: boolean };
 
 /** Árbol de categorías → subcategorías (solo dos niveles). */
 export default function Categories() {
@@ -85,6 +85,7 @@ export default function Categories() {
     name: "",
     slug: "",
     icon: "",
+    image_path: "",
     sort: (parent ? childrenOf(parent.id) : parents).reduce((m, c) => Math.max(m, c.sort), 0) + 1,
     active: true,
     requires_license: false,
@@ -97,7 +98,12 @@ export default function Categories() {
 
   const row = (c: Category, list: Category[], index: number) => (
     <div className={`flex flex-wrap items-center gap-2 py-2 ${c.active ? "" : "opacity-50"}`}>
-      <CategoryIcon name={c.icon} className="size-4 text-brand" />
+      {c.image_path ? (
+        // eslint-disable-next-line @next/next/no-img-element -- imágenes del bucket de Supabase
+        <img src={mediaUrl(c.image_path) ?? ""} alt="" className="size-7 rounded-md object-cover" />
+      ) : (
+        <CategoryIcon name={c.icon} className="size-4 text-brand" />
+      )}
       <span className="font-medium">{c.name}</span>
       <span className="text-xs text-muted">{c.slug}</span>
       {!c.active && <span className="pill">Inactiva</span>}
@@ -123,7 +129,7 @@ export default function Categories() {
           type="button"
           className="btn btn-sm px-2"
           aria-label="Editar"
-          onClick={() => setDraft({ id: c.id, parent_id: c.parent_id, name: c.name, slug: c.slug, icon: c.icon, sort: c.sort, active: c.active, requires_license: c.requires_license })}
+          onClick={() => setDraft({ id: c.id, parent_id: c.parent_id, name: c.name, slug: c.slug, icon: c.icon, image_path: c.image_path ?? "", sort: c.sort, active: c.active, requires_license: c.requires_license })}
         >
           <Pencil className="size-3.5" />
         </button>
@@ -210,6 +216,8 @@ function Editor({ draft, parents, hasChildren, onClose, onSaved }: { draft: Draf
   const [slugTouched, setSlugTouched] = useState(Boolean(draft.id));
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [file, setFile] = useState<File | null>(null);
+  const [preview, setPreview] = useState<string | null>(mediaUrl(draft.image_path));
 
   return (
     <Modal title={draft.id ? "Editar" : d.parent_id ? "Nueva subcategoría" : "Nueva categoría"} onClose={onClose}>
@@ -221,11 +229,22 @@ function Editor({ draft, parents, hasChildren, onClose, onSaved }: { draft: Draf
           if (d.name.trim().length < 2) return setError("Escribe un nombre.");
           if (!/^[a-z0-9-]{2,60}$/.test(d.slug)) return setError("El identificador solo lleva minúsculas, números y guiones (2 a 60).");
           setBusy(true);
+          let uploaded: string | null = null;
+          if (file) {
+            try {
+              uploaded = await uploadImage(file, "categoria");
+            } catch (caught) {
+              setBusy(false);
+              return setError(caught instanceof Error ? caught.message : String(caught));
+            }
+          }
+          const image_path = uploaded ?? (preview ? d.image_path : "");
           const values = {
             parent_id: d.parent_id,
             name: d.name.trim(),
             slug: d.slug,
             icon: d.icon.trim(),
+            image_path,
             sort: d.sort,
             active: d.active,
             requires_license: d.parent_id ? false : d.requires_license,
@@ -233,7 +252,11 @@ function Editor({ draft, parents, hasChildren, onClose, onSaved }: { draft: Draf
           const db = supabase().from("categories");
           const { error } = d.id ? await db.update(values).eq("id", d.id) : await db.insert(values);
           setBusy(false);
-          if (error) return setError(/duplicate/.test(error.message) ? "Ya existe una categoría con ese identificador." : dbError(error));
+          if (error) {
+            if (uploaded) await removeImage(uploaded);
+            return setError(/duplicate/.test(error.message) ? "Ya existe una categoría con ese identificador." : dbError(error));
+          }
+          if (draft.image_path && draft.image_path !== image_path) await removeImage(draft.image_path);
           await onSaved();
         }}
       >
@@ -284,6 +307,46 @@ function Editor({ draft, parents, hasChildren, onClose, onSaved }: { draft: Draf
           </span>
         </div>
         <IconPicker value={d.icon} onChange={(icon) => setD({ ...d, icon })} />
+        <div className="flex items-center gap-3">
+          {preview ? (
+            // eslint-disable-next-line @next/next/no-img-element -- vista previa local o del bucket
+            <img src={preview} alt="" className="size-16 rounded-xl object-cover" />
+          ) : (
+            <span className="flex size-16 items-center justify-center rounded-xl bg-paper text-xs text-muted">Sin imagen</span>
+          )}
+          <div className="flex flex-col gap-1 text-sm">
+            <span className="font-medium">Imagen de la tarjeta en el inicio de la app</span>
+            <span className="text-xs text-muted">Cuadrada se ve mejor. Sin imagen se muestra el ícono.</span>
+            <div className="flex gap-2">
+              <label className="btn btn-sm cursor-pointer">
+                {preview ? "Cambiar" : "Subir imagen"}
+                <input
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  className="hidden"
+                  onChange={(event) => {
+                    const next = event.target.files?.[0];
+                    if (!next) return;
+                    setFile(next);
+                    setPreview(URL.createObjectURL(next));
+                  }}
+                />
+              </label>
+              {preview && (
+                <button
+                  type="button"
+                  className="btn btn-sm"
+                  onClick={() => {
+                    setFile(null);
+                    setPreview(null);
+                  }}
+                >
+                  Quitar
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
         <div className="grid grid-cols-2 gap-3">
           <label className="label">
             Orden

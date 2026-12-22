@@ -1,13 +1,16 @@
 import { Button, Card, H2, Muted, ProfileScreen, proUrl, ReferralCard, useSession } from "@akos/shared";
+import { useRouter } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
 import { Linking } from "react-native";
 
 const PRO_APP = "com.akos.pro";
 
 export default function ProfileTab() {
-  const { pro } = useSession();
+  const { pro, session } = useSession();
+  const router = useRouter();
   return (
     <ProfileScreen signedOut="Entra para agendar citas, calificar y guardar a tus profesionales favoritos.">
+      {session && <Button title="Mis favoritos" icon="heart-outline" variant="outline" onPress={() => router.push("/favoritos")} />}
       <ReferralCard />
       <Card>
         <H2>{pro ? "Tu perfil profesional" : "¿Eres profesional?"}</H2>

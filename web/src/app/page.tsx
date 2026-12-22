@@ -11,7 +11,7 @@ import { PromoStrip } from "@/components/PromoStrip";
 import { SiteFooter, SiteHeader } from "@/components/SiteHeader";
 import { topCategories, useCategories } from "@/lib/catalog";
 import { PRO_URL } from "@/lib/links";
-import { supabase } from "@/lib/supabase";
+import { mediaUrl, supabase } from "@/lib/supabase";
 import type { SearchResult } from "@/lib/types";
 
 export default function Home() {
@@ -81,9 +81,14 @@ export default function Home() {
                 onClick={() => go({ cat: c.id })}
                 className="card group flex cursor-pointer flex-col items-start gap-3 p-4 text-left transition hover:-translate-y-0.5 hover:border-brand"
               >
-                <span className="rounded-xl bg-ink p-2.5 text-white transition group-hover:bg-brand">
-                  <CategoryIcon name={c.icon} />
-                </span>
+                {c.image_path ? (
+                  // eslint-disable-next-line @next/next/no-img-element -- imágenes del bucket de Supabase
+                  <img src={mediaUrl(c.image_path) ?? ""} alt="" className="aspect-[4/3] w-full rounded-xl object-cover" loading="lazy" />
+                ) : (
+                  <span className="rounded-xl bg-ink p-2.5 text-white transition group-hover:bg-brand">
+                    <CategoryIcon name={c.icon} />
+                  </span>
+                )}
                 <span className="text-sm font-bold">{c.name}</span>
               </button>
             ))}

@@ -39,3 +39,22 @@ export async function must<T extends { error: { message: string } | null }>(quer
   if (result.error) throw new Error(dbError(result.error));
   return result;
 }
+
+/** Sube una imagen al bucket público `media`, en la carpeta del administrador, y devuelve su ruta. */
+export async function uploadImage(file: File, prefix: string, maxMb = 5) {
+  if (!/^image\/(jpeg|png|webp)$/.test(file.type)) throw new Error("Sube una imagen JPG, PNG o WebP.");
+  if (file.size > maxMb * 1024 * 1024) throw new Error(`La imagen pesa más de ${maxMb} MB.`);
+  const { data } = await supabase().auth.getUser();
+  if (!data.user) throw new Error("Vuelve a entrar.");
+  const extension = file.type.split("/")[1].replace("jpeg", "jpg");
+  const path = `${data.user.id}/${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${extension}`;
+  const { error } = await supabase().storage.from("media").upload(path, file, { contentType: file.type });
+  if (error) throw new Error(dbError(error));
+  return path;
+}
+
+/** Borra una imagen propia del bucket (si falla solo queda huérfana). */
+export async function removeImage(path: string | null | undefined) {
+  if (!path || /^https?:\/\//.test(path)) return;
+  await supabase().storage.from("media").remove([path]);
+}

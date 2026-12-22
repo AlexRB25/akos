@@ -27,6 +27,7 @@ function Navigator() {
       <Stack.Screen name="pro/[id]" options={{ title: "" }} />
       <Stack.Screen name="agendar/[id]" options={{ title: "Agendar cita" }} />
       <Stack.Screen name="notificaciones" options={{ title: "Notificaciones" }} />
+      <Stack.Screen name="favoritos" options={{ title: "Favoritos" }} />
     </Stack>
   );
 }
