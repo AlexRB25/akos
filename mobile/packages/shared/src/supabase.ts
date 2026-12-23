@@ -2,6 +2,8 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { AppState } from "react-native";
 
+import { t } from "./i18n";
+
 /** Cuál de las dos apps corre: decide qué avisos push recibe este teléfono. */
 export type AppKind = "usuario" | "profesional";
 
@@ -96,9 +98,9 @@ export async function removeMedia(path: string | null | undefined) {
 /** Mensaje de un error de Supabase para el usuario: los de schema.sql ya vienen en español. */
 export function dbError(error: { message: string; code?: string } | null | undefined) {
   if (!error) return "";
-  if (/row-level security|permission denied/i.test(error.message)) return "No tienes permiso para hacer esto.";
-  if (/fetch|network/i.test(error.message)) return "No se pudo conectar con el servidor. Revisa tu conexión.";
-  if (/duplicate key/i.test(error.message)) return "Eso ya existe.";
+  if (/row-level security|permission denied/i.test(error.message)) return t("No tienes permiso para hacer esto.");
+  if (/fetch|network/i.test(error.message)) return t("No se pudo conectar con el servidor. Revisa tu conexión.");
+  if (/duplicate key/i.test(error.message)) return t("Eso ya existe.");
   return error.message;
 }
 
@@ -106,22 +108,22 @@ export function dbError(error: { message: string; code?: string } | null | undef
 export function authErrorMessage(error: { code?: string; message: string }): string {
   switch (error.code) {
     case "invalid_credentials":
-      return "Correo o contraseña incorrectos.";
+      return t("Correo o contraseña incorrectos.");
     case "user_already_exists":
     case "email_exists":
-      return "Ya existe una cuenta con ese correo.";
+      return t("Ya existe una cuenta con ese correo.");
     case "weak_password":
-      return "La contraseña es demasiado débil. Usa al menos 8 caracteres.";
+      return t("La contraseña es demasiado débil. Usa al menos 8 caracteres.");
     case "email_not_confirmed":
-      return "Confirma tu correo con el enlace que te enviamos antes de entrar.";
+      return t("Confirma tu correo con el enlace que te enviamos antes de entrar.");
     case "over_email_send_rate_limit":
     case "over_request_rate_limit":
-      return "Demasiados intentos. Espera un momento y vuelve a probar.";
+      return t("Demasiados intentos. Espera un momento y vuelve a probar.");
     case "email_address_invalid":
-      return "Ese correo no parece válido.";
+      return t("Ese correo no parece válido.");
     default:
-      if (/fetch|network/i.test(error.message)) return "No se pudo conectar con el servidor. Revisa tu conexión.";
-      return `Algo salió mal: ${error.message}`;
+      if (/fetch|network/i.test(error.message)) return t("No se pudo conectar con el servidor. Revisa tu conexión.");
+      return t("Algo salió mal: {error}", { error: error.message });
   }
 }
 
@@ -139,9 +141,9 @@ export async function api<T = unknown>(path: string, body?: unknown, method?: "P
       body: body === undefined ? undefined : JSON.stringify(body),
     });
   } catch {
-    throw new Error("No se pudo conectar con el servidor. Revisa tu conexión.");
+    throw new Error(t("No se pudo conectar con el servidor. Revisa tu conexión."));
   }
   const json = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(json.error || "Algo salió mal. Intenta de nuevo.");
+  if (!response.ok) throw new Error(json.error || t("Algo salió mal. Intenta de nuevo."));
   return json as T;
 }

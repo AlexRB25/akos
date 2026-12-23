@@ -1,5 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
-import { C, distance, mediaUrl, supabase, type NearbyPromo } from "@akos/shared";
+import { C, distance, mediaUrl, supabase, t, type NearbyPromo } from "@akos/shared";
 import { Image } from "expo-image";
 import { useRouter } from "expo-router";
 import { useEffect, useState } from "react";
@@ -38,7 +38,7 @@ export function PromoStrip({ lat, lng, compact = false }: { lat: number | undefi
       {!compact && (
         <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
           <Ionicons name="megaphone" size={16} color={C.brand} />
-          <Text style={{ fontWeight: "800", color: C.text }}>Promociones cerca de ti</Text>
+          <Text style={{ fontWeight: "800", color: C.text }}>{t("Promociones cerca de ti")}</Text>
         </View>
       )}
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>

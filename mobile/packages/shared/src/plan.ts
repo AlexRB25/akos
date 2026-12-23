@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 
 import { ymd } from "./format";
+import { t } from "./i18n";
 import { supabase } from "./supabase";
 import type { AppSettings, PlanFeature, Pro } from "./types";
 
@@ -54,13 +55,13 @@ export function usePlanLimit(proId: string | undefined, key: string, refresh: un
 }
 
 /** «x de N» o solo «x» si no hay límite. */
-export const usage = (count: number, limit: number | null | undefined) => (limit == null ? `${count}` : `${count} de ${limit}`);
+export const usage = (count: number, limit: number | null | undefined) => (limit == null ? `${count}` : t("{usados} de {limite}", { usados: count, limite: limit }));
 
 /** Texto de un beneficio en un plan: null = no lo incluye. */
 export function benefitText(feature: PlanFeature, value: number | boolean | undefined): string | null {
   if (value === undefined || value === false || value === 0) return null;
   if (feature.kind === "si_no") return feature.name;
-  if (value === true) return `${feature.name}: ilimitado`;
+  if (value === true) return t("{beneficio}: ilimitado", { beneficio: feature.name });
   return `${feature.name}: ${value}${feature.unit ? ` ${feature.unit}` : ""}`;
 }
 

@@ -1,4 +1,4 @@
-import { Button, C, Card, cityOf, dbError, ErrorText, H1, H2, Loading, Muted, Row, Screen, supabase, unregisterPush, useCategories, useSession } from "@akos/shared";
+import { Button, C, Card, cityOf, dbError, ErrorText, H1, H2, Loading, Muted, Row, Screen, supabase, t, unregisterPush, useCategories, useSession } from "@akos/shared";
 import { Redirect, useRouter } from "expo-router";
 import { useState } from "react";
 import { Alert, Text, View } from "react-native";
@@ -16,6 +16,7 @@ import {
 import { BasicFields, draftFrom, draftToRow, LocationFields, ModeFields, type Draft } from "@/components/ProForm";
 import { docsError, EMPTY_DOCS, uploadLocalDocs, VerificationFields, type LocalDocs } from "@/components/Verification";
 
+// Nombres en español; se traducen al pintarlos.
 const STEPS = ["Tus datos", "Ubicación", "Cómo atiendes", "Verificación"];
 
 // Horario inicial (lunes a viernes 9–18, sábado 9–14); se ajusta después en Horarios.
@@ -47,10 +48,10 @@ export default function CreateProfile() {
 
   const next = () => {
     setError("");
-    if (step === 0 && d.name.trim().length < 2) return setError("Escribe tu nombre o el de tu negocio.");
+    if (step === 0 && d.name.trim().length < 2) return setError(t("Escribe tu nombre o el de tu negocio."));
     if (step === 0 && professionError(categories, profession)) return setError(professionError(categories, profession));
-    if (step === 1 && !d.place) return setError("Elige tu ubicación.");
-    if (step === 2 && d.modes.length === 0) return setError("Elige al menos una forma de atender.");
+    if (step === 1 && !d.place) return setError(t("Elige tu ubicación."));
+    if (step === 2 && d.modes.length === 0) return setError(t("Elige al menos una forma de atender."));
     setStep(step + 1);
   };
 
@@ -86,7 +87,13 @@ export default function CreateProfile() {
       await reload();
       router.replace("/");
       router.push({ pathname: "/servicios", params: { inicio: "1" } });
-      if (failed) Alert.alert("Faltó subir algo", `No se pudieron subir ${failed} documento(s). Súbelos en Perfil → Documentos y verificación.`);
+      if (failed)
+        Alert.alert(
+          t("Faltó subir algo"),
+          failed === 1
+            ? t("No se pudo subir 1 documento. Súbelo en Perfil → Documentos y verificación.")
+            : t("No se pudieron subir {n} documentos. Súbelos en Perfil → Documentos y verificación.", { n: failed }),
+        );
     } finally {
       setSaving(false);
     }
@@ -94,9 +101,9 @@ export default function CreateProfile() {
 
   return (
     <Screen>
-      <H1>Aparece en el mapa de Akos</H1>
+      <H1>{t("Aparece en el mapa de Akos")}</H1>
       <Muted>
-        Es gratis. Paso {step + 1} de {STEPS.length}: {STEPS[step]}
+        {t("Es gratis. Paso {paso} de {total}: {nombre}", { paso: step + 1, total: STEPS.length, nombre: t(STEPS[step]) })}
       </Muted>
       <Row>
         {STEPS.map((_, i) => (
@@ -112,7 +119,7 @@ export default function CreateProfile() {
         ))}
       </Row>
       <Card>
-        <H2>{STEPS[step]}</H2>
+        <H2>{t(STEPS[step])}</H2>
         {step === 0 && <BasicFields draft={d} set={set} profession={<ProfessionPicker value={profession} onChange={setProfession} />} />}
         {step === 1 && (
           <LocationFields
@@ -124,7 +131,7 @@ export default function CreateProfile() {
                 ...d,
                 place,
                 city,
-                address: d.address || (place.label !== "Mi ubicación" ? place.label : ""),
+                address: d.address || (place.label !== t("Mi ubicación") ? place.label : ""),
               });
             }}
           />
@@ -135,14 +142,14 @@ export default function CreateProfile() {
         <Row>
           {step > 0 && (
             <View style={{ flex: 1 }}>
-              <Button title="Atrás" variant="outline" disabled={saving} onPress={() => setStep(step - 1)} />
+              <Button title={t("Atrás")} variant="outline" disabled={saving} onPress={() => setStep(step - 1)} />
             </View>
           )}
           <View style={{ flex: 1 }}>
             {step < STEPS.length - 1 ? (
-              <Button title="Siguiente" onPress={next} />
+              <Button title={t("Siguiente")} onPress={next} />
             ) : (
-              <Button title={saving ? "Creando…" : "Crear mi perfil"} disabled={saving} onPress={finish} />
+              <Button title={saving ? t("Creando…") : t("Crear mi perfil")} disabled={saving} onPress={finish} />
             )}
           </View>
         </Row>
@@ -155,7 +162,7 @@ export default function CreateProfile() {
           router.replace("/entrar");
         }}
       >
-        Salir ({profile?.email})
+        {t("Salir ({correo})", { correo: profile?.email ?? "" })}
       </Text>
     </Screen>
   );

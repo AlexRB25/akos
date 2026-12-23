@@ -19,6 +19,7 @@ import {
   STATUS_LABEL,
   STATUS_TONE,
   supabase,
+  t,
   time,
   trialState,
   useSession,
@@ -93,11 +94,11 @@ export default function Agenda() {
     <Card key={a.id}>
       <Row style={{ justifyContent: "space-between" }}>
         <Text style={{ fontWeight: "800", color: C.text, fontSize: 16 }}>{time(a.starts_at, tz)}</Text>
-        <Pill label={a.client_attended_at && a.status === "aceptada" ? "Llegó" : STATUS_LABEL[a.status]} tone={a.client_attended_at ? "ok" : STATUS_TONE[a.status]} />
+        <Pill label={a.client_attended_at && a.status === "aceptada" ? t("Llegó") : t(STATUS_LABEL[a.status])} tone={a.client_attended_at ? "ok" : STATUS_TONE[a.status]} />
       </Row>
-      <Text style={{ fontWeight: "700", color: C.text }}>{a.client_name || "Cliente"}</Text>
+      <Text style={{ fontWeight: "700", color: C.text }}>{a.client_name || t("Cliente")}</Text>
       <Muted>
-        {a.service_name || "Cita"} · {priceLabel(a.price_type, a.price)} · {MODE_ICON[a.mode]} {MODE_LABEL[a.mode]}
+        {a.service_name || t("Cita")} · {priceLabel(a.price_type, a.price)} · {MODE_ICON[a.mode]} {t(MODE_LABEL[a.mode])}
       </Muted>
       {a.mode === "domicilio" && !!a.address && (
         <Pressable onPress={() => a.lat != null && Linking.openURL(`https://www.google.com/maps/dir/?api=1&destination=${a.lat},${a.lng}`)}>
@@ -105,7 +106,7 @@ export default function Agenda() {
         </Pressable>
       )}
       {!!a.notes && <Muted>📝 {a.notes}</Muted>}
-      {!!a.pro_message && <Muted>Tu mensaje: {a.pro_message}</Muted>}
+      {!!a.pro_message && <Muted>{t("Tu mensaje: {mensaje}", { mensaje: a.pro_message })}</Muted>}
       <Row style={{ flexWrap: "wrap" }}>
         {actions}
         {!!a.client_phone && <Button small title="WhatsApp" icon="logo-whatsapp" variant="outline" onPress={() => Linking.openURL(`https://wa.me/${whatsappNumber(a.client_phone)}`)} />}
@@ -130,42 +131,42 @@ export default function Agenda() {
       >
         {(pro.suspended || !pro.active) && (
           <Card style={{ borderColor: C.danger, backgroundColor: C.dangerSoft }}>
-            <Text style={{ color: C.danger, fontWeight: "700" }}>{pro.suspended ? "Tu perfil está suspendido" : "Tu perfil está en pausa"}</Text>
-            <Muted>{pro.suspended ? "No apareces en el mapa. Escríbenos a soporte para revisarlo." : "No apareces en el mapa ni recibes citas. Actívalo en Mi perfil."}</Muted>
+            <Text style={{ color: C.danger, fontWeight: "700" }}>{pro.suspended ? t("Tu perfil está suspendido") : t("Tu perfil está en pausa")}</Text>
+            <Muted>{pro.suspended ? t("No apareces en el mapa. Escríbenos a soporte para revisarlo.") : t("No apareces en el mapa ni recibes citas. Actívalo en Mi perfil.")}</Muted>
           </Card>
         )}
         <TrialBanner />
         <ErrorText>{error}</ErrorText>
 
-        {pending.length > 0 && <Text style={{ fontWeight: "800", fontSize: 17, color: C.text }}>Solicitudes ({pending.length})</Text>}
+        {pending.length > 0 && <Text style={{ fontWeight: "800", fontSize: 17, color: C.text }}>{t("Solicitudes ({n})", { n: pending.length })}</Text>}
         {pending.map((a) =>
           card(
             a,
             <>
               <Text style={{ width: "100%", color: C.text, fontWeight: "600", textTransform: "capitalize" }}>{dateLong(a.starts_at, tz)}</Text>
-              {a.respond_by && <Muted style={{ width: "100%" }}>Responde antes de las {time(a.respond_by, tz)} o vence.</Muted>}
-              <Button small title="Aceptar" icon="checkmark" onPress={() => setAnswer({ row: a, accept: true, message: "" })} />
-              <Button small title="Rechazar" variant="danger" onPress={() => setAnswer({ row: a, accept: false, message: "" })} />
+              {a.respond_by && <Muted style={{ width: "100%" }}>{t("Responde antes de las {hora} o vence.", { hora: time(a.respond_by, tz) })}</Muted>}
+              <Button small title={t("Aceptar")} icon="checkmark" onPress={() => setAnswer({ row: a, accept: true, message: "" })} />
+              <Button small title={t("Rechazar")} variant="danger" onPress={() => setAnswer({ row: a, accept: false, message: "" })} />
             </>,
           ),
         )}
 
-        {toClose.length > 0 && <Text style={{ fontWeight: "800", fontSize: 17, color: C.text }}>Por cerrar</Text>}
+        {toClose.length > 0 && <Text style={{ fontWeight: "800", fontSize: 17, color: C.text }}>{t("Por cerrar")}</Text>}
         {toClose.map((a) =>
           card(
             a,
             <>
               <Text style={{ width: "100%", color: C.muted, textTransform: "capitalize" }}>{dateLong(a.starts_at, tz)}</Text>
-              <Button small title="Terminar" icon="checkmark-done" onPress={() => setFinish({ row: a, price: a.price != null ? String(a.price) : "" })} />
+              <Button small title={t("Terminar")} icon="checkmark-done" onPress={() => setFinish({ row: a, price: a.price != null ? String(a.price) : "" })} />
               {!a.client_attended_at && (
                 <Button
                   small
-                  title="No asistió"
+                  title={t("No asistió")}
                   variant="danger"
                   onPress={() =>
-                    Alert.alert("¿No llegó?", `${a.client_name || "El cliente"} no asistió a su cita.`, [
-                      { text: "Volver" },
-                      { text: "Marcar", style: "destructive", onPress: () => void rpc("finish_appointment", { p_id: a.id, p_status: "no_asistio" }) },
+                    Alert.alert(t("¿No llegó?"), a.client_name ? t("{nombre} no asistió a su cita.", { nombre: a.client_name }) : t("El cliente no asistió a su cita."), [
+                      { text: t("Volver") },
+                      { text: t("Marcar"), style: "destructive", onPress: () => void rpc("finish_appointment", { p_id: a.id, p_status: "no_asistio" }) },
                     ])
                   }
                 />
@@ -174,12 +175,12 @@ export default function Agenda() {
           ),
         )}
 
-        <Text style={{ fontWeight: "800", fontSize: 17, color: C.text }}>Próximas</Text>
-        {upcoming.length === 0 && <Empty title="No tienes citas confirmadas por venir">Cuando aceptes una solicitud aparecerá aquí.</Empty>}
+        <Text style={{ fontWeight: "800", fontSize: 17, color: C.text }}>{t("Próximas")}</Text>
+        {upcoming.length === 0 && <Empty title={t("No tienes citas confirmadas por venir")}>{t("Cuando aceptes una solicitud aparecerá aquí.")}</Empty>}
         {[...byDay.entries()].map(([day, list]) => (
           <View key={day} style={{ gap: 8 }}>
             <Text style={{ color: C.muted, fontWeight: "700", textTransform: "capitalize" }}>{dateLong(list[0].starts_at, tz)}</Text>
-            {list.map((a) => card(a, <Button small title="Cancelar" variant="outline" onPress={() => setCancel({ row: a, reason: "" })} />))}
+            {list.map((a) => card(a, <Button small title={t("Cancelar")} variant="outline" onPress={() => setCancel({ row: a, reason: "" })} />))}
           </View>
         ))}
       </ScrollView>
@@ -187,13 +188,13 @@ export default function Agenda() {
       <Pressable
         onPress={() => router.push("/cita-manual")}
         style={{ position: "absolute", right: 20, bottom: 20, backgroundColor: C.brand, borderRadius: 30, paddingHorizontal: 18, height: 52, flexDirection: "row", alignItems: "center", gap: 6, elevation: 4 }}
-        accessibilityLabel="Agregar cita"
+        accessibilityLabel={t("Agregar cita")}
       >
         <Ionicons name="add" size={22} color="#fff" />
-        <Text style={{ color: "#fff", fontWeight: "700" }}>Cita</Text>
+        <Text style={{ color: "#fff", fontWeight: "700" }}>{t("Cita")}</Text>
       </Pressable>
 
-      <Sheet visible={answer !== null} title={answer?.accept ? "Aceptar cita" : "Rechazar cita"} onClose={() => setAnswer(null)}>
+      <Sheet visible={answer !== null} title={answer?.accept ? t("Aceptar cita") : t("Rechazar cita")} onClose={() => setAnswer(null)}>
         {answer && (
           <>
             <Muted>
@@ -201,13 +202,13 @@ export default function Agenda() {
             </Muted>
             <Field
               multiline
-              label={answer.accept ? "Mensaje (opcional): indicaciones, enlace de videollamada, qué llevar…" : "Motivo (opcional)"}
+              label={answer.accept ? t("Mensaje (opcional): indicaciones, enlace de videollamada, qué llevar…") : t("Motivo (opcional)")}
               value={answer.message}
               onChangeText={(message) => setAnswer({ ...answer, message })}
             />
             <ErrorText>{error}</ErrorText>
             <Button
-              title={answer.accept ? "Aceptar" : "Rechazar"}
+              title={answer.accept ? t("Aceptar") : t("Rechazar")}
               variant={answer.accept ? "primary" : "danger"}
               onPress={async () => {
                 if (await rpc("respond_appointment", { p_id: answer.row.id, p_accept: answer.accept, p_message: answer.message.trim() })) setAnswer(null);
@@ -217,17 +218,17 @@ export default function Agenda() {
         )}
       </Sheet>
 
-      <Sheet visible={finish !== null} title="Terminar cita" onClose={() => setFinish(null)}>
+      <Sheet visible={finish !== null} title={t("Terminar cita")} onClose={() => setFinish(null)}>
         {finish && (
           <>
-            <Muted>¿Cuánto cobraste? Es solo para tus números; el pago es directo entre tú y tu cliente.</Muted>
-            <Field label="Cobrado (MXN)" keyboardType="decimal-pad" value={finish.price} onChangeText={(price) => setFinish({ ...finish, price })} />
+            <Muted>{t("¿Cuánto cobraste? Es solo para tus números; el pago es directo entre tú y tu cliente.")}</Muted>
+            <Field label={t("Cobrado (MXN)")} keyboardType="decimal-pad" value={finish.price} onChangeText={(price) => setFinish({ ...finish, price })} />
             <ErrorText>{error}</ErrorText>
             <Button
-              title="Terminar"
+              title={t("Terminar")}
               onPress={async () => {
                 const price = finish.price.trim() ? Number(finish.price.replace(",", ".")) : null;
-                if (price !== null && (Number.isNaN(price) || price < 0)) return setError("Escribe un monto válido.");
+                if (price !== null && (Number.isNaN(price) || price < 0)) return setError(t("Escribe un monto válido."));
                 if (await rpc("finish_appointment", { p_id: finish.row.id, p_status: "completada", p_final_price: price })) setFinish(null);
               }}
             />
@@ -235,14 +236,14 @@ export default function Agenda() {
         )}
       </Sheet>
 
-      <Sheet visible={cancel !== null} title="Cancelar cita" onClose={() => setCancel(null)}>
+      <Sheet visible={cancel !== null} title={t("Cancelar cita")} onClose={() => setCancel(null)}>
         {cancel && (
           <>
-            <Muted>Le avisamos a {cancel.row.client_name || "tu cliente"}.</Muted>
-            <Field placeholder="Motivo" value={cancel.reason} onChangeText={(reason) => setCancel({ ...cancel, reason })} />
+            <Muted>{cancel.row.client_name ? t("Le avisamos a {nombre}.", { nombre: cancel.row.client_name }) : t("Le avisamos a tu cliente.")}</Muted>
+            <Field placeholder={t("Motivo")} value={cancel.reason} onChangeText={(reason) => setCancel({ ...cancel, reason })} />
             <ErrorText>{error}</ErrorText>
             <Button
-              title="Cancelar la cita"
+              title={t("Cancelar la cita")}
               variant="danger"
               onPress={async () => {
                 if (await rpc("cancel_appointment", { p_id: cancel.row.id, p_reason: cancel.reason.trim() })) setCancel(null);
@@ -267,12 +268,16 @@ function TrialBanner() {
     <Pressable onPress={() => router.push("/plan")}>
       <Card style={{ borderColor: expired ? C.danger : C.gold, backgroundColor: expired ? C.dangerSoft : C.goldSoft }}>
         <Text style={{ color: expired ? C.danger : C.gold, fontWeight: "700" }}>
-          {expired ? "Tu prueba gratis terminó" : `Tu prueba gratis termina en ${state.daysLeft === 1 ? "1 día" : `${state.daysLeft} días`}`}
+          {expired
+            ? t("Tu prueba gratis terminó")
+            : state.daysLeft === 1
+              ? t("Tu prueba gratis termina en 1 día")
+              : t("Tu prueba gratis termina en {n} días", { n: state.daysLeft })}
         </Text>
         <Muted>
           {expired
-            ? "Ya no apareces en el mapa ni recibes citas nuevas. Toca para elegir un plan, canjear créditos o pedir más días."
-            : "Toca para ver los planes, canjear créditos o pedir más días."}
+            ? t("Ya no apareces en el mapa ni recibes citas nuevas. Toca para elegir un plan, canjear créditos o pedir más días.")
+            : t("Toca para ver los planes, canjear créditos o pedir más días.")}
         </Muted>
       </Card>
     </Pressable>

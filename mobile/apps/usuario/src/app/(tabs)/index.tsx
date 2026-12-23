@@ -4,6 +4,7 @@ import {
   Button,
   C,
   categoryIcon,
+  categoryNameLocal,
   childrenOf,
   Chip,
   currentPlace,
@@ -11,6 +12,7 @@ import {
   distance,
   Empty,
   ErrorText,
+  localName,
   mapsEnabled,
   mediaUrl,
   MODE_LABEL,
@@ -20,6 +22,7 @@ import {
   Sheet,
   styles,
   supabase,
+  t,
   useCategories,
   type Category,
   type Mode,
@@ -36,12 +39,19 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Carousel } from "@/components/Carousel";
 
 const RADII = [5, 10, 25, 50, 100];
+// Etiquetas en español; se traducen al pintarlas.
 const SORTS = [
   ["relevancia", "Recomendados"],
   ["distancia", "Más cerca"],
   ["calificacion", "Mejor calificados"],
 ] as const;
 type Sort = (typeof SORTS)[number][0];
+
+/** «3 profesionales a 25 km de Colima», con singular y plural. */
+function resultsLabel(n: number, km: number, place: string | undefined) {
+  if (place) return n === 1 ? t("{n} profesional a {km} km de {lugar}", { n, km, lugar: place }) : t("{n} profesionales a {km} km de {lugar}", { n, km, lugar: place });
+  return n === 1 ? t("{n} profesional a {km} km", { n, km }) : t("{n} profesionales a {km} km", { n, km });
+}
 
 /**
  * Inicio: carrusel de ofertas y noticias de la zona, categorías con imagen y «Cerca de su ubicación».
@@ -102,8 +112,8 @@ export default function Home() {
   const activeFilters = (mode ? 1 : 0) + (sort !== "relevancia" ? 1 : 0) + (radius !== 25 ? 1 : 0);
   const open = (id: string) => router.push({ pathname: "/pro/[id]", params: { id } });
   const cardWidth = (width - 32 - 12) / 2;
-  const parentName = categories.find((c) => c.id === parent)?.name;
-  const title = query ? `Resultados para «${query}»` : parentName ? parentName : "Cerca de su ubicación";
+  const parentName = localName(categories.find((c) => c.id === parent));
+  const title = query ? t("Resultados para «{busqueda}»", { busqueda: query }) : parentName ? parentName : t("Cerca de su ubicación");
 
   const topBar = (
     <Row style={{ paddingHorizontal: 16, paddingTop: 8, paddingBottom: 10, backgroundColor: C.surface, gap: 10 }}>
@@ -112,7 +122,7 @@ export default function Home() {
         <Ionicons name="search" size={18} color={C.muted} />
         <TextInput
           style={{ flex: 1, paddingVertical: 9, fontSize: 15, color: C.text }}
-          placeholder="Abogado, dentista, pasteles…"
+          placeholder={t("Abogado, dentista, pasteles…")}
           placeholderTextColor="#A3A3A0"
           value={q}
           onChangeText={setQ}
@@ -131,7 +141,7 @@ export default function Home() {
           </Pressable>
         )}
       </View>
-      <Pressable onPress={() => setFilters(true)} hitSlop={8} accessibilityLabel="Filtros">
+      <Pressable onPress={() => setFilters(true)} hitSlop={8} accessibilityLabel={t("Filtros")}>
         <Ionicons name="funnel-outline" size={24} color={activeFilters ? C.brand : C.text} />
       </Pressable>
     </Row>
@@ -161,7 +171,7 @@ export default function Home() {
           </View>
         )}
         <Text numberOfLines={2} style={{ textAlign: "center", fontWeight: "700", fontSize: 12, color: on ? C.brand : C.text }}>
-          {c?.name ?? "Todas"}
+          {c ? localName(c) : t("Todas")}
         </Text>
       </Pressable>
     );
@@ -175,9 +185,9 @@ export default function Home() {
       </ScrollView>
       {subs.length > 0 && (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
-          <Chip label="Todas" on={!sub} onPress={() => setSub("")} />
+          <Chip label={t("Todas")} on={!sub} onPress={() => setSub("")} />
           {subs.map((c) => (
-            <Chip key={c.id} label={c.name} on={sub === c.id} onPress={() => setSub(sub === c.id ? "" : c.id)} />
+            <Chip key={c.id} label={localName(c)} on={sub === c.id} onPress={() => setSub(sub === c.id ? "" : c.id)} />
           ))}
         </ScrollView>
       )}
@@ -187,7 +197,7 @@ export default function Home() {
             {title}
           </Text>
           <Muted style={{ fontSize: 12 }} numberOfLines={1}>
-            {rows === null ? "Buscando…" : `${rows.length} profesional${rows.length === 1 ? "" : "es"} a ${radius} km${place ? ` de ${place.label}` : ""}`}
+            {rows === null ? t("Buscando…") : resultsLabel(rows.length, radius, place?.label)}
           </Muted>
         </View>
         {mapsEnabled && (
@@ -196,7 +206,7 @@ export default function Home() {
               <Pressable key={v} onPress={() => setView(v)} style={{ paddingHorizontal: 12, paddingVertical: 7, backgroundColor: view === v ? C.brand : C.surface }}>
                 <Row style={{ gap: 4 }}>
                   <Ionicons name={v === "lista" ? "grid-outline" : "map-outline"} size={15} color={view === v ? "#fff" : C.text} />
-                  <Text style={{ color: view === v ? "#fff" : C.text, fontWeight: "700", fontSize: 13 }}>{v === "lista" ? "Lista" : "Mapa"}</Text>
+                  <Text style={{ color: view === v ? "#fff" : C.text, fontWeight: "700", fontSize: 13 }}>{v === "lista" ? t("Lista") : t("Mapa")}</Text>
                 </Row>
               </Pressable>
             ))}
@@ -224,7 +234,7 @@ export default function Home() {
           )}
           {row.featured && (
             <View style={{ position: "absolute", top: 8, left: 8, backgroundColor: C.brand, borderRadius: 99, paddingHorizontal: 8, paddingVertical: 2 }}>
-              <Text style={{ color: "#fff", fontSize: 11, fontWeight: "800" }}>Destacado</Text>
+              <Text style={{ color: "#fff", fontSize: 11, fontWeight: "800" }}>{t("Destacado")}</Text>
             </View>
           )}
         </View>
@@ -236,7 +246,7 @@ export default function Home() {
             {row.verified && <Ionicons name="checkmark-circle" size={14} color={C.info} />}
           </Row>
           <Text numberOfLines={1} style={{ fontWeight: "600", fontSize: 12, color: C.text }}>
-            {row.categories[0] ?? row.headline}
+            {row.categories[0] ? categoryNameLocal(categories, row.categories[0]) : row.headline}
           </Text>
           <Row style={{ justifyContent: "space-between", marginTop: 2 }}>
             <Row style={{ gap: 3 }}>
@@ -245,11 +255,11 @@ export default function Home() {
             </Row>
             <Row style={{ gap: 3 }}>
               <Ionicons name="star" size={13} color={C.brand} />
-              <Text style={{ fontSize: 12, fontWeight: "700", color: C.text }}>{row.rating_count ? Number(row.rating_avg).toFixed(1) : "Nuevo"}</Text>
+              <Text style={{ fontSize: 12, fontWeight: "700", color: C.text }}>{row.rating_count ? Number(row.rating_avg).toFixed(1) : t("Nuevo")}</Text>
             </Row>
           </Row>
           <View style={{ marginTop: 6, backgroundColor: C.brand, borderRadius: 10, paddingVertical: 8, alignItems: "center" }}>
-            <Text style={{ color: "#fff", fontWeight: "800" }}>Detalle</Text>
+            <Text style={{ color: "#fff", fontWeight: "800" }}>{t("Detalle")}</Text>
           </View>
         </View>
       </Pressable>
@@ -257,31 +267,31 @@ export default function Home() {
   };
 
   const filterSheet = (
-    <Sheet visible={filters} title="Filtros" onClose={() => setFilters(false)}>
-      <Text style={styles.label}>Tu ubicación</Text>
-      <AddressPicker value={place} onChange={setPlace} placeholder="Busca otra zona o ciudad" />
-      <Text style={styles.label}>Distancia</Text>
+    <Sheet visible={filters} title={t("Filtros")} onClose={() => setFilters(false)}>
+      <Text style={styles.label}>{t("Tu ubicación")}</Text>
+      <AddressPicker value={place} onChange={setPlace} placeholder={t("Busca otra zona o ciudad")} />
+      <Text style={styles.label}>{t("Distancia")}</Text>
       <Row style={{ flexWrap: "wrap" }}>
         {RADII.map((r) => (
           <Chip key={r} label={`${r} km`} on={radius === r} onPress={() => setRadius(r)} />
         ))}
       </Row>
-      <Text style={styles.label}>Cómo te atienden</Text>
+      <Text style={styles.label}>{t("Cómo te atienden")}</Text>
       <Row style={{ flexWrap: "wrap" }}>
-        <Chip label="Todos" on={!mode} onPress={() => setMode("")} />
+        <Chip label={t("Todos")} on={!mode} onPress={() => setMode("")} />
         {(["local", "domicilio", "en_linea"] as Mode[]).map((m) => (
-          <Chip key={m} label={MODE_LABEL[m]} on={mode === m} onPress={() => setMode(m)} />
+          <Chip key={m} label={t(MODE_LABEL[m])} on={mode === m} onPress={() => setMode(m)} />
         ))}
       </Row>
-      <Text style={styles.label}>Ordenar</Text>
+      <Text style={styles.label}>{t("Ordenar")}</Text>
       <Row style={{ flexWrap: "wrap" }}>
         {SORTS.map(([key, label]) => (
-          <Chip key={key} label={label} on={sort === key} onPress={() => setSort(key)} />
+          <Chip key={key} label={t(label)} on={sort === key} onPress={() => setSort(key)} />
         ))}
       </Row>
-      <Button title={`Ver ${rows?.length ?? 0} resultados`} onPress={() => setFilters(false)} />
+      <Button title={(rows?.length ?? 0) === 1 ? t("Ver 1 resultado") : t("Ver {n} resultados", { n: rows?.length ?? 0 })} onPress={() => setFilters(false)} />
       <Button
-        title="Quitar filtros"
+        title={t("Quitar filtros")}
         variant="outline"
         onPress={() => {
           setMode("");
@@ -293,9 +303,9 @@ export default function Home() {
   );
 
   const empty = rows ? (
-    <Empty title="No hay profesionales aquí todavía">Prueba con más distancia en los filtros u otra categoría.</Empty>
+    <Empty title={t("No hay profesionales aquí todavía")}>{t("Prueba con más distancia en los filtros u otra categoría.")}</Empty>
   ) : (
-    <Muted style={{ textAlign: "center", padding: 24 }}>Buscando…</Muted>
+    <Muted style={{ textAlign: "center", padding: 24 }}>{t("Buscando…")}</Muted>
   );
 
   return (
@@ -321,7 +331,7 @@ export default function Home() {
                 coordinate={{ latitude: row.lat, longitude: row.lng }}
                 pinColor={row.featured ? C.brand : "#3F3F3C"}
                 title={row.name}
-                description={`${row.categories[0] ?? row.headline}${row.distance_km != null ? ` · ${distance(row.distance_km)}` : ""}`}
+                description={`${row.categories[0] ? categoryNameLocal(categories, row.categories[0]) : row.headline}${row.distance_km != null ? ` · ${distance(row.distance_km)}` : ""}`}
                 onCalloutPress={() => open(row.id)}
               />
             ))}

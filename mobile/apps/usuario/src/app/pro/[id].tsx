@@ -28,6 +28,7 @@ import {
   Sheet,
   Stars,
   supabase,
+  t,
   useCategories,
   useSession,
   WEEKDAYS,
@@ -102,12 +103,12 @@ export default function ProProfile() {
     if (!session) return router.push("/entrar");
     const db = supabase().from("favorites");
     const { error } = favorite ? await db.delete().eq("user_id", session.user.id).eq("pro_id", id) : await db.insert({ user_id: session.user.id, pro_id: id });
-    if (error) return Alert.alert("No se pudo", dbError(error));
+    if (error) return Alert.alert(t("No se pudo"), dbError(error));
     setFavorite(!favorite);
   };
 
   if (data === undefined) return <Loading />;
-  if (data === null) return <Empty title="Este profesional ya no está disponible." />;
+  if (data === null) return <Empty title={t("Este profesional ya no está disponible.")} />;
   const { pro, services, hours, photos, reviews } = data;
   const cover = mediaUrl(pro.cover_path);
   const width = Dimensions.get("window").width;
@@ -123,7 +124,7 @@ export default function ProProfile() {
         options={{
           title: pro.name,
           headerRight: () => (
-            <Pressable onPress={toggleFavorite} hitSlop={10} accessibilityLabel={favorite ? "Quitar de favoritos" : "Agregar a favoritos"}>
+            <Pressable onPress={toggleFavorite} hitSlop={10} accessibilityLabel={favorite ? t("Quitar de favoritos") : t("Agregar a favoritos")}>
               <Ionicons name={favorite ? "heart" : "heart-outline"} size={24} color={C.brand} />
             </Pressable>
           ),
@@ -151,9 +152,9 @@ export default function ProProfile() {
           {!!pro.headline && <Text style={{ color: C.text, fontSize: 15 }}>{pro.headline}</Text>}
           <Row style={{ flexWrap: "wrap" }}>
             <Stars value={pro.rating_avg} count={pro.rating_count} size={14} />
-            {pro.featured && <Pill label="Destacado" tone="brand" />}
-            {pro.verified && <Pill label="Verificado" tone="ok" />}
-            {pro.years_experience > 0 && <Muted>· {pro.years_experience} años de experiencia</Muted>}
+            {pro.featured && <Pill label={t("Destacado")} tone="brand" />}
+            {pro.verified && <Pill label={t("Verificado")} tone="ok" />}
+            {pro.years_experience > 0 && <Muted>· {pro.years_experience === 1 ? t("1 año de experiencia") : t("{n} años de experiencia", { n: pro.years_experience })}</Muted>}
           </Row>
           <Muted>
             {pro.category_ids
@@ -161,18 +162,18 @@ export default function ProProfile() {
               .filter(Boolean)
               .join(" · ")}
           </Muted>
-          <Muted>{pro.modes.map((m) => `${MODE_ICON[m]} ${MODE_LABEL[m]}${m === "domicilio" ? ` (hasta ${Number(pro.home_radius_km)} km)` : ""}`).join("   ")}</Muted>
+          <Muted>{pro.modes.map((m) => `${MODE_ICON[m]} ${t(MODE_LABEL[m])}${m === "domicilio" ? ` ${t("(hasta {km} km)", { km: Number(pro.home_radius_km) })}` : ""}`).join("   ")}</Muted>
         </View>
 
         <Row style={{ flexWrap: "wrap" }}>
           {!!pro.whatsapp && (
             <Button small title="WhatsApp" icon="logo-whatsapp" variant="outline" onPress={() => Linking.openURL(`https://wa.me/${whatsappNumber(pro.whatsapp)}`)} />
           )}
-          {!!pro.phone && <Button small title="Llamar" icon="call-outline" variant="outline" onPress={() => Linking.openURL(`tel:${pro.phone}`)} />}
+          {!!pro.phone && <Button small title={t("Llamar")} icon="call-outline" variant="outline" onPress={() => Linking.openURL(`tel:${pro.phone}`)} />}
           {pro.show_exact_location && (
             <Button
               small
-              title="Cómo llegar"
+              title={t("Cómo llegar")}
               icon="navigate-outline"
               variant="outline"
               onPress={() => Linking.openURL(`https://www.google.com/maps/dir/?api=1&destination=${pro.lat},${pro.lng}`)}
@@ -181,7 +182,7 @@ export default function ProProfile() {
           {!!pro.website && (
             <Button
               small
-              title="Sitio"
+              title={t("Sitio")}
               icon="globe-outline"
               variant="outline"
               onPress={() => WebBrowser.openBrowserAsync(pro.website.startsWith("http") ? pro.website : `https://${pro.website}`)}
@@ -200,26 +201,26 @@ export default function ProProfile() {
 
         {pro.listed === false ? (
           <Card style={{ borderColor: C.gold, backgroundColor: C.goldSoft }}>
-            <Text style={{ color: C.gold, fontWeight: "700" }}>No recibe citas por ahora</Text>
-            <Muted>Puedes contactarle por teléfono o WhatsApp.</Muted>
+            <Text style={{ color: C.gold, fontWeight: "700" }}>{t("No recibe citas por ahora")}</Text>
+            <Muted>{t("Puedes contactarle por teléfono o WhatsApp.")}</Muted>
           </Card>
         ) : (
           <>
-            <Button title="Agendar cita" icon="calendar" onPress={() => book()} disabled={services.length === 0} />
-            <Muted>{pro.auto_accept ? "Tu cita queda confirmada al agendar." : "El profesional confirma tu cita; te avisamos cuando la acepte."}</Muted>
+            <Button title={t("Agendar cita")} icon="calendar" onPress={() => book()} disabled={services.length === 0} />
+            <Muted>{pro.auto_accept ? t("Tu cita queda confirmada al agendar.") : t("El profesional confirma tu cita; te avisamos cuando la acepte.")}</Muted>
           </>
         )}
 
         {!!pro.about && (
           <Card>
-            <H2>Acerca de</H2>
+            <H2>{t("Acerca de")}</H2>
             <Text style={{ color: C.text, lineHeight: 21 }}>{pro.about}</Text>
           </Card>
         )}
 
         {photos.length > 0 && (
           <>
-            <SectionTitle>Trabajos</SectionTitle>
+            <SectionTitle>{t("Trabajos")}</SectionTitle>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
               {photos.map((photo, i) => (
                 <Pressable key={photo.id} onPress={() => setViewer(i)}>
@@ -230,8 +231,8 @@ export default function ProProfile() {
           </>
         )}
 
-        <SectionTitle>Servicios</SectionTitle>
-        {services.length === 0 && <Muted>Todavía no hay servicios publicados.</Muted>}
+        <SectionTitle>{t("Servicios")}</SectionTitle>
+        {services.length === 0 && <Muted>{t("Todavía no hay servicios publicados.")}</Muted>}
         {services.map((s) => (
           <Card key={s.id}>
             <Row
@@ -249,26 +250,26 @@ export default function ProProfile() {
               <Text style={{ fontWeight: "700", color: C.text }}>{priceLabel(s.price_type, s.price)}</Text>
             </Row>
             {!!s.description && <Muted>{s.description}</Muted>}
-            {pro.listed !== false && <Button small title="Agendar" variant="dark" onPress={() => book(s.id)} />}
+            {pro.listed !== false && <Button small title={t("Agendar")} variant="dark" onPress={() => book(s.id)} />}
           </Card>
         ))}
 
-        <SectionTitle>Horario</SectionTitle>
+        <SectionTitle>{t("Horario")}</SectionTitle>
         <Card>
           {[1, 2, 3, 4, 5, 6, 0].map((day) => {
             const ranges = hours.filter((h) => h.weekday === day);
             return (
               <Row key={day} style={{ justifyContent: "space-between" }}>
-                <Text style={{ color: C.text }}>{WEEKDAYS[day]}</Text>
+                <Text style={{ color: C.text }}>{t(WEEKDAYS[day])}</Text>
                 <Text style={{ color: ranges.length ? C.text : C.muted }}>
-                  {ranges.length ? ranges.map((h) => `${hhmm(h.starts)}–${hhmm(h.ends)}`).join(", ") : "Cerrado"}
+                  {ranges.length ? ranges.map((h) => `${hhmm(h.starts)}–${hhmm(h.ends)}`).join(", ") : t("Cerrado")}
                 </Text>
               </Row>
             );
           })}
         </Card>
 
-        <SectionTitle>Ubicación</SectionTitle>
+        <SectionTitle>{t("Ubicación")}</SectionTitle>
         {mapsEnabled && (
           <View style={{ height: 180, borderRadius: 14, overflow: "hidden" }}>
             <MapView
@@ -289,10 +290,10 @@ export default function ProProfile() {
             </MapView>
           </View>
         )}
-        <Muted>{pro.show_exact_location ? [pro.address, pro.city].filter(Boolean).join(", ") : `Zona aproximada · ${pro.city}`}</Muted>
+        <Muted>{pro.show_exact_location ? [pro.address, pro.city].filter(Boolean).join(", ") : t("Zona aproximada · {ciudad}", { ciudad: pro.city })}</Muted>
 
-        <SectionTitle>Reseñas ({pro.rating_count})</SectionTitle>
-        {reviews.length === 0 && <Muted>Todavía no tiene reseñas.</Muted>}
+        <SectionTitle>{t("Reseñas ({n})", { n: pro.rating_count })}</SectionTitle>
+        {reviews.length === 0 && <Muted>{t("Todavía no tiene reseñas.")}</Muted>}
         {reviews.map((r) => (
           <Card key={r.id}>
             <Row>
@@ -315,7 +316,7 @@ export default function ProProfile() {
                   padding: 10,
                 }}
               >
-                <Text style={{ fontWeight: "600", color: C.text, fontSize: 12 }}>Respuesta de {pro.name}</Text>
+                <Text style={{ fontWeight: "600", color: C.text, fontSize: 12 }}>{t("Respuesta de {nombre}", { nombre: pro.name })}</Text>
                 <Muted>{r.reply}</Muted>
               </View>
             )}
@@ -323,7 +324,7 @@ export default function ProProfile() {
         ))}
 
         <Pressable onPress={() => (session ? setReporting(true) : router.push("/entrar"))}>
-          <Text style={{ color: C.muted, textAlign: "center", padding: 12 }}>Reportar este perfil</Text>
+          <Text style={{ color: C.muted, textAlign: "center", padding: 12 }}>{t("Reportar este perfil")}</Text>
         </Pressable>
       </View>
 
@@ -353,22 +354,22 @@ export default function ProProfile() {
               </View>
             ))}
           </ScrollView>
-          <Pressable onPress={() => setViewer(null)} style={{ position: "absolute", top: 50, right: 20 }} hitSlop={12} accessibilityLabel="Cerrar">
+          <Pressable onPress={() => setViewer(null)} style={{ position: "absolute", top: 50, right: 20 }} hitSlop={12} accessibilityLabel={t("Cerrar")}>
             <Ionicons name="close" size={32} color="#fff" />
           </Pressable>
         </View>
       </Modal>
 
-      <Sheet visible={reporting} title="Reportar perfil" onClose={() => setReporting(false)}>
-        <Muted>Cuéntanos qué pasa (perfil falso, trato indebido, información engañosa…). Lo revisa el equipo de Akos.</Muted>
-        <Field multiline value={reason} onChangeText={setReason} placeholder="Motivo" />
+      <Sheet visible={reporting} title={t("Reportar perfil")} onClose={() => setReporting(false)}>
+        <Muted>{t("Cuéntanos qué pasa (perfil falso, trato indebido, información engañosa…). Lo revisa el equipo de Akos.")}</Muted>
+        <Field multiline value={reason} onChangeText={setReason} placeholder={t("Motivo")} />
         <ErrorText>{error}</ErrorText>
         <Button
-          title="Enviar reporte"
+          title={t("Enviar reporte")}
           variant="dark"
           onPress={async () => {
             setError("");
-            if (reason.trim().length < 5) return setError("Escribe el motivo (al menos 5 letras).");
+            if (reason.trim().length < 5) return setError(t("Escribe el motivo (al menos 5 letras)."));
             const { error } = await supabase().from("reports").insert({
               reporter_id: session?.user.id,
               pro_id: pro.id,
@@ -377,7 +378,7 @@ export default function ProProfile() {
             if (error) return setError(dbError(error));
             setReporting(false);
             setReason("");
-            Alert.alert("Gracias", "Recibimos tu reporte.");
+            Alert.alert(t("Gracias"), t("Recibimos tu reporte."));
           }}
         />
       </Sheet>

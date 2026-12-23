@@ -29,6 +29,8 @@ export type Category = {
   requires_license?: boolean;
   /** Imagen de la tarjeta en el inicio (bucket media); vacía = se usa el ícono. */
   image_path?: string;
+  /** Nombre en otros idiomas: { en: "Plumbers" }. Usar localName(category) para mostrarlo. */
+  names?: Partial<Record<string, string>>;
 };
 
 /** Fila de `carousel`: espacio del administrador (banner) o promoción de un profesional cercano. */

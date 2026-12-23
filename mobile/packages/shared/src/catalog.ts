@@ -1,6 +1,7 @@
 import type { Ionicons } from "@expo/vector-icons";
 import { useEffect, useState } from "react";
 
+import { localName } from "./i18n";
 import { supabase } from "./supabase";
 import type { Category } from "./types";
 
@@ -76,5 +77,11 @@ export function categoryLabel(all: Category[], id: string) {
   const category = all.find((c) => c.id === id);
   if (!category) return "";
   const parent = category.parent_id ? all.find((c) => c.id === category.parent_id) : null;
-  return parent ? `${parent.name} · ${category.name}` : category.name;
+  return parent ? `${localName(parent)} · ${localName(category)}` : localName(category);
+}
+
+/** Nombre de categoría en el idioma activo a partir de su nombre en español (search_pros devuelve los nombres). */
+export function categoryNameLocal(all: Category[], name: string) {
+  const category = all.find((c) => c.name === name);
+  return category ? localName(category) : name;
 }

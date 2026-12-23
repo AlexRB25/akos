@@ -8,6 +8,7 @@ import {
   docUrl,
   Empty,
   ErrorText,
+  getLanguage,
   H2,
   Loading,
   Muted,
@@ -16,6 +17,7 @@ import {
   Row,
   Screen,
   supabase,
+  t,
   useSession,
   type DocKind,
   type ProDocument,
@@ -27,6 +29,7 @@ import { Alert, Pressable, Text, View } from "react-native";
 
 import { DOC_LABEL, isPdf, pickFile, saveDocument } from "@/components/Verification";
 
+// Etiquetas en español; se traducen al pintarlas.
 const STATUS: Record<ProDocument["status"], { label: string; tone: "gold" | "ok" | "bad" }> = {
   pendiente: { label: "En revisión", tone: "gold" },
   aprobado: { label: "Aprobado", tone: "ok" },
@@ -85,38 +88,41 @@ export default function Documents() {
         <Row>
           <Ionicons name={pro.verified ? "checkmark-circle" : "shield-outline"} size={26} color={pro.verified ? C.info : C.muted} />
           <View style={{ flex: 1 }}>
-            <Text style={{ fontWeight: "700", color: C.text }}>{pro.verified ? "Perfil verificado" : "Perfil sin verificar"}</Text>
+            <Text style={{ fontWeight: "700", color: C.text }}>{pro.verified ? t("Perfil verificado") : t("Perfil sin verificar")}</Text>
             <Muted>
               {pro.verified
-                ? "Tus clientes ven la insignia de verificado en tu perfil."
-                : "Sube tu foto, tu identificación y, si aplica, tu cédula. El equipo de Akos los revisa y te da la insignia de verificado."}
+                ? t("Tus clientes ven la insignia de verificado en tu perfil.")
+                : t("Sube tu foto, tu identificación y, si aplica, tu cédula. El equipo de Akos los revisa y te da la insignia de verificado.")}
             </Muted>
           </View>
         </Row>
         {!pro.verified && (
           <Muted>
-            Falta:{" "}
-            {[!has("foto_titular") && "foto del titular", !has("identificacion") && "identificación oficial"].filter(Boolean).join(", ") || "nada, ya está en revisión"}.
+            {t("Falta: {pendiente}.", {
+              pendiente:
+                [!has("foto_titular") && t("foto del titular"), !has("identificacion") && t("identificación oficial")].filter(Boolean).join(", ") ||
+                t("nada, ya está en revisión"),
+            })}
           </Muted>
         )}
       </Card>
 
       <Card>
-        <H2>Subir documento</H2>
+        <H2>{t("Subir documento")}</H2>
         <Row style={{ alignItems: "flex-start" }}>
           <Ionicons name="lock-closed-outline" size={16} color={C.muted} />
-          <Muted style={{ flex: 1 }}>Son privados: solo los ve el equipo de Akos. Tus clientes no los ven.</Muted>
+          <Muted style={{ flex: 1 }}>{t("Son privados: solo los ve el equipo de Akos. Tus clientes no los ven.")}</Muted>
         </Row>
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
           {KINDS.map((k) => (
-            <Chip key={k} label={DOC_LABEL[k]} on={kind === k} onPress={() => setKind(k)} />
+            <Chip key={k} label={t(DOC_LABEL[k])} on={kind === k} onPress={() => setKind(k)} />
           ))}
         </View>
-        <Button title={uploading ? "Subiendo…" : `Agregar ${DOC_LABEL[kind].toLowerCase()}`} icon="camera-outline" disabled={uploading} onPress={add} />
+        <Button title={uploading ? t("Subiendo…") : t("Agregar {documento}", { documento: getLanguage() === "es" ? DOC_LABEL[kind].toLowerCase() : t(DOC_LABEL[kind]) })} icon="camera-outline" disabled={uploading} onPress={add} />
         <ErrorText>{error}</ErrorText>
       </Card>
 
-      {rows.length === 0 && <Empty title="Aún no subes documentos">Con tu identificación y tu cédula los clientes confían más en ti.</Empty>}
+      {rows.length === 0 && <Empty title={t("Aún no subes documentos")}>{t("Con tu identificación y tu cédula los clientes confían más en ti.")}</Empty>}
       {rows.map((doc) => (
         <Card key={doc.id} style={{ flexDirection: "row", gap: 12, alignItems: "center" }}>
           <Pressable
@@ -137,11 +143,11 @@ export default function Documents() {
           </Pressable>
           <View style={{ flex: 1, gap: 4 }}>
             <Text style={{ fontWeight: "600", color: C.text }}>
-              {DOC_LABEL[doc.kind]}
+              {t(DOC_LABEL[doc.kind])}
               {doc.label ? ` · ${doc.label}` : ""}
             </Text>
             <Row style={{ flexWrap: "wrap" }}>
-              <Pill label={STATUS[doc.status].label} tone={STATUS[doc.status].tone} />
+              <Pill label={t(STATUS[doc.status].label)} tone={STATUS[doc.status].tone} />
               <Muted>{dateShort(doc.created_at)}</Muted>
             </Row>
             {doc.status === "rechazado" && !!doc.admin_note && <Muted style={{ color: C.danger }}>{doc.admin_note}</Muted>}
@@ -150,14 +156,14 @@ export default function Documents() {
             <Pressable
               hitSlop={10}
               onPress={() =>
-                Alert.alert("Borrar documento", "¿Lo borramos?", [
-                  { text: "Cancelar", style: "cancel" },
+                Alert.alert(t("Borrar documento"), t("¿Lo borramos?"), [
+                  { text: t("Cancelar"), style: "cancel" },
                   {
-                    text: "Borrar",
+                    text: t("Borrar"),
                     style: "destructive",
                     onPress: async () => {
                       const { error } = await supabase().from("pro_documents").delete().eq("id", doc.id);
-                      if (error) return Alert.alert("No se pudo", error.message);
+                      if (error) return Alert.alert(t("No se pudo"), error.message);
                       await removeDoc(doc.path);
                       await load();
                     },

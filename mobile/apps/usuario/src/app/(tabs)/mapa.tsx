@@ -11,6 +11,7 @@ import {
   dbError,
   Empty,
   ErrorText,
+  localName,
   MEXICO,
   MODE_LABEL,
   Muted,
@@ -19,6 +20,7 @@ import {
   Sheet,
   styles,
   supabase,
+  t,
   useCategories,
   type Mode,
   type Place,
@@ -34,6 +36,7 @@ import { PromoStrip } from "@/components/PromoStrip";
 import { ProRow } from "@/components/ProRow";
 
 const RADII = [5, 10, 25, 50];
+// Etiquetas en español; se traducen al pintarlas.
 const SORTS = [
   ["relevancia", "Recomendados"],
   ["distancia", "Más cerca"],
@@ -129,7 +132,7 @@ export default function Explore() {
               fontSize: 15,
               color: C.text,
             }}
-            placeholder="Abogado, electricista, pasteles…"
+            placeholder={t("Abogado, electricista, pasteles…")}
             placeholderTextColor="#A3A3A0"
             value={q}
             onChangeText={setQ}
@@ -186,7 +189,7 @@ export default function Explore() {
                   fontSize: 13,
                 }}
               >
-                {c.name}
+                {localName(c)}
               </Text>
             </Pressable>
           );
@@ -194,9 +197,9 @@ export default function Explore() {
       </ScrollView>
       {subs.length > 0 && (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
-          <Chip label="Todas" on={!sub} onPress={() => setSub("")} />
+          <Chip label={t("Todas")} on={!sub} onPress={() => setSub("")} />
           {subs.map((c) => (
-            <Chip key={c.id} label={c.name} on={sub === c.id} onPress={() => setSub(sub === c.id ? "" : c.id)} />
+            <Chip key={c.id} label={localName(c)} on={sub === c.id} onPress={() => setSub(sub === c.id ? "" : c.id)} />
           ))}
         </ScrollView>
       )}
@@ -205,37 +208,37 @@ export default function Explore() {
   );
 
   const filterSheet = (
-    <Sheet visible={filters} title="Filtros" onClose={() => setFilters(false)}>
-      <Text style={styles.label}>Tu ubicación</Text>
-      <AddressPicker value={place} onChange={setPlace} placeholder="Busca otra zona o ciudad" />
-      <Text style={styles.label}>Distancia</Text>
+    <Sheet visible={filters} title={t("Filtros")} onClose={() => setFilters(false)}>
+      <Text style={styles.label}>{t("Tu ubicación")}</Text>
+      <AddressPicker value={place} onChange={setPlace} placeholder={t("Busca otra zona o ciudad")} />
+      <Text style={styles.label}>{t("Distancia")}</Text>
       <Row style={{ flexWrap: "wrap" }}>
         {RADII.map((r) => (
           <Chip key={r} label={`${r} km`} on={radius === r} onPress={() => setRadius(r)} />
         ))}
       </Row>
-      <Text style={styles.label}>Cómo te atienden</Text>
+      <Text style={styles.label}>{t("Cómo te atienden")}</Text>
       <Row style={{ flexWrap: "wrap" }}>
-        <Chip label="Todos" on={!mode} onPress={() => setMode("")} />
+        <Chip label={t("Todos")} on={!mode} onPress={() => setMode("")} />
         {(["local", "domicilio", "en_linea"] as Mode[]).map((m) => (
-          <Chip key={m} label={MODE_LABEL[m]} on={mode === m} onPress={() => setMode(m)} />
+          <Chip key={m} label={t(MODE_LABEL[m])} on={mode === m} onPress={() => setMode(m)} />
         ))}
       </Row>
-      <Text style={styles.label}>Calificación</Text>
+      <Text style={styles.label}>{t("Calificación")}</Text>
       <Row style={{ flexWrap: "wrap" }}>
         {[null, 4, 4.5].map((r) => (
-          <Chip key={String(r)} label={r ? `${r}★ o más` : "Cualquiera"} on={minRating === r} onPress={() => setMinRating(r)} />
+          <Chip key={String(r)} label={r ? t("{n}★ o más", { n: r }) : t("Cualquiera")} on={minRating === r} onPress={() => setMinRating(r)} />
         ))}
       </Row>
-      <Text style={styles.label}>Ordenar</Text>
+      <Text style={styles.label}>{t("Ordenar")}</Text>
       <Row style={{ flexWrap: "wrap" }}>
         {SORTS.map(([key, label]) => (
-          <Chip key={key} label={label} on={sort === key} onPress={() => setSort(key)} />
+          <Chip key={key} label={t(label)} on={sort === key} onPress={() => setSort(key)} />
         ))}
       </Row>
-      <Button title={`Ver ${rows?.length ?? 0} resultados`} onPress={() => setFilters(false)} />
+      <Button title={(rows?.length ?? 0) === 1 ? t("Ver 1 resultado") : t("Ver {n} resultados", { n: rows?.length ?? 0 })} onPress={() => setFilters(false)} />
       <Button
-        title="Quitar filtros"
+        title={t("Quitar filtros")}
         variant="outline"
         onPress={() => {
           setMode("");
@@ -273,9 +276,9 @@ export default function Explore() {
           }
           ListEmptyComponent={
             rows ? (
-              <Empty title="No hay profesionales con esos filtros">Prueba con más distancia u otra categoría.</Empty>
+              <Empty title={t("No hay profesionales con esos filtros")}>{t("Prueba con más distancia u otra categoría.")}</Empty>
             ) : (
-              <Muted style={{ textAlign: "center", padding: 24 }}>Buscando…</Muted>
+              <Muted style={{ textAlign: "center", padding: 24 }}>{t("Buscando…")}</Muted>
             )
           }
           renderItem={({ item }) => <ProRow row={item} onPress={() => open(item.id)} />}
@@ -342,7 +345,7 @@ export default function Explore() {
             onPress={() =>
               mapCenter &&
               setPlace({
-                label: "Zona del mapa",
+                label: t("Zona del mapa"),
                 lat: mapCenter.latitude,
                 lng: mapCenter.longitude,
               })
@@ -355,7 +358,7 @@ export default function Explore() {
               borderRadius: 99,
             }}
           >
-            <Text style={{ color: "#fff", fontWeight: "700" }}>Buscar en esta zona</Text>
+            <Text style={{ color: "#fff", fontWeight: "700" }}>{t("Buscar en esta zona")}</Text>
           </Pressable>
         )}
       </SafeAreaView>
@@ -388,7 +391,7 @@ export default function Explore() {
             }}
           >
             <Text style={{ color: C.text, fontWeight: "600" }}>
-              {rows === null ? "Buscando…" : `${rows.length} profesional${rows.length === 1 ? "" : "es"} · ${radius} km`}
+              {rows === null ? t("Buscando…") : rows.length === 1 ? t("{n} profesional · {km} km", { n: 1, km: radius }) : t("{n} profesionales · {km} km", { n: rows.length, km: radius })}
             </Text>
           </View>
           </>

@@ -18,7 +18,7 @@ const slugify = (text: string) =>
     .replace(/^-+|-+$/g, "")
     .slice(0, 60);
 
-type Draft = { id?: string; parent_id: string | null; name: string; slug: string; icon: string; image_path: string; sort: number; active: boolean; requires_license: boolean };
+type Draft = { id?: string; parent_id: string | null; name: string; name_en: string; names: Record<string, string>; slug: string; icon: string; image_path: string; sort: number; active: boolean; requires_license: boolean };
 
 /** Árbol de categorías → subcategorías (solo dos niveles). */
 export default function Categories() {
@@ -83,6 +83,8 @@ export default function Categories() {
   const newDraft = (parent: Category | null): Draft => ({
     parent_id: parent?.id ?? null,
     name: "",
+    name_en: "",
+    names: {},
     slug: "",
     icon: "",
     image_path: "",
@@ -129,7 +131,7 @@ export default function Categories() {
           type="button"
           className="btn btn-sm px-2"
           aria-label="Editar"
-          onClick={() => setDraft({ id: c.id, parent_id: c.parent_id, name: c.name, slug: c.slug, icon: c.icon, image_path: c.image_path ?? "", sort: c.sort, active: c.active, requires_license: c.requires_license })}
+          onClick={() => setDraft({ id: c.id, parent_id: c.parent_id, name: c.name, name_en: c.names?.en ?? "", names: c.names ?? {}, slug: c.slug, icon: c.icon, image_path: c.image_path ?? "", sort: c.sort, active: c.active, requires_license: c.requires_license })}
         >
           <Pencil className="size-3.5" />
         </button>
@@ -248,6 +250,8 @@ function Editor({ draft, parents, hasChildren, onClose, onSaved }: { draft: Draf
             sort: d.sort,
             active: d.active,
             requires_license: d.parent_id ? false : d.requires_license,
+            // Solo si cambió el inglés (la columna names llega con el SQL de idiomas).
+            ...(d.name_en.trim() !== (draft.names.en ?? "") ? { names: { ...draft.names, en: d.name_en.trim() } } : {}),
           };
           const db = supabase().from("categories");
           const { error } = d.id ? await db.update(values).eq("id", d.id) : await db.insert(values);
@@ -267,6 +271,15 @@ function Editor({ draft, parents, hasChildren, onClose, onSaved }: { draft: Draf
             value={d.name}
             autoFocus
             onChange={(e) => setD({ ...d, name: e.target.value, slug: slugTouched ? d.slug : slugify(e.target.value) })}
+          />
+        </label>
+        <label className="label">
+          Nombre en inglés (la app lo muestra si el teléfono o el usuario eligen inglés)
+          <input
+            className="input"
+            value={d.name_en}
+            placeholder={d.name ? `Vacío = «${d.name}»` : ""}
+            onChange={(e) => setD({ ...d, name_en: e.target.value })}
           />
         </label>
         <label className="label">

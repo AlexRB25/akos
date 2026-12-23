@@ -17,6 +17,7 @@ import {
   Row,
   Screen,
   supabase,
+  t,
   trialState,
   useSession,
   type Plan,
@@ -60,9 +61,12 @@ export default function PlanScreen() {
       <Muted>
         {paid
           ? pro.plan_until
-            ? `Tu plan ${plans.find((p) => p.id === pro.plan)?.name ?? pro.plan} está activo hasta el ${dateShort(pro.plan_until)} y se renueva solo.`
-            : "Tienes un plan de pago regalado por Akos."
-          : "Estás en el plan Gratis."}
+            ? t("Tu plan {plan} está activo hasta el {fecha} y se renueva solo.", {
+                plan: plans.find((p) => p.id === pro.plan)?.name ?? pro.plan,
+                fecha: dateShort(pro.plan_until),
+              })
+            : t("Tienes un plan de pago regalado por Akos.")
+          : t("Estás en el plan Gratis.")}
       </Muted>
       {!paid && <TrialCard />}
 
@@ -73,11 +77,11 @@ export default function PlanScreen() {
           <Card key={plan.id} style={highlight ? { borderColor: C.brand, borderWidth: 2 } : undefined}>
             <Row style={{ justifyContent: "space-between" }}>
               <Text style={{ fontWeight: "800", color: C.muted, textTransform: "uppercase" }}>{plan.name}</Text>
-              {current === plan.id && <Pill label="Tu plan" tone="brand" />}
+              {current === plan.id && <Pill label={t("Tu plan")} tone="brand" />}
             </Row>
             <Text style={{ fontSize: 26, fontWeight: "900", color: C.text }}>
-              {price ? money(plan.price_mxn) : "Gratis"}
-              {price > 0 && <Text style={{ fontSize: 13, fontWeight: "600", color: C.muted }}> / {plan.billing_interval === "year" ? "año" : "mes"}</Text>}
+              {price ? money(plan.price_mxn) : t("Gratis")}
+              {price > 0 && <Text style={{ fontSize: 13, fontWeight: "600", color: C.muted }}> / {plan.billing_interval === "year" ? t("año") : t("mes")}</Text>}
             </Text>
             {!!plan.description && <Muted>{plan.description}</Muted>}
             <View style={{ gap: 6 }}>
@@ -93,7 +97,7 @@ export default function PlanScreen() {
               {plan.search_boost > 0 && (
                 <Row>
                   <Ionicons name="checkmark" size={16} color={C.brand} />
-                  <Text style={{ flex: 1, color: C.text }}>Prioridad en las búsquedas</Text>
+                  <Text style={{ flex: 1, color: C.text }}>{t("Prioridad en las búsquedas")}</Text>
                 </Row>
               )}
               {(plan.features ?? []).map((f) => (
@@ -103,12 +107,14 @@ export default function PlanScreen() {
                 </Row>
               ))}
             </View>
-            {current !== plan.id && price > 0 && !paid && <Button title={`Contratar ${plan.name}`} onPress={openWeb} />}
+            {current !== plan.id && price > 0 && !paid && <Button title={t("Contratar {plan}", { plan: plan.name })} onPress={openWeb} />}
           </Card>
         );
       })}
-      {paid && pro.plan_until && <Button title="Administrar pagos" variant="outline" icon="card-outline" onPress={openWeb} />}
-      <Muted style={{ fontSize: 12 }}>Pagos seguros con Stripe. Cancela cuando quieras; el plan sigue activo hasta el fin del periodo pagado.</Muted>
+      {paid && pro.plan_until && <Button title={t("Administrar pagos")} variant="outline" icon="card-outline" onPress={openWeb} />}
+      <Muted style={{ fontSize: 12 }}>
+        {t("Pagos seguros con Stripe. Cancela cuando quieras; el plan sigue activo hasta el fin del periodo pagado.")}
+      </Muted>
     </Screen>
   );
 }
@@ -140,51 +146,57 @@ function TrialCard() {
 
   return (
     <Card style={{ borderColor: tone }}>
-      <H2>Tu prueba gratis</H2>
-      {state.kind === "forever" && <Muted>Tu plan Gratis no vence: sigues apareciendo en el mapa.</Muted>}
+      <H2>{t("Tu prueba gratis")}</H2>
+      {state.kind === "forever" && <Muted>{t("Tu plan Gratis no vence: sigues apareciendo en el mapa.")}</Muted>}
       {state.kind === "trial" && (
         <Text style={{ color: C.text }}>
-          Te {state.daysLeft === 1 ? "queda 1 día" : `quedan ${state.daysLeft} días`} (hasta el {dateShort(state.until)}). Después necesitas un plan para seguir
-          apareciendo en el mapa.
+          {state.daysLeft === 1
+            ? t("Te queda 1 día (hasta el {fecha}). Después necesitas un plan para seguir apareciendo en el mapa.", { fecha: dateShort(state.until) })
+            : t("Te quedan {n} días (hasta el {fecha}). Después necesitas un plan para seguir apareciendo en el mapa.", {
+                n: state.daysLeft,
+                fecha: dateShort(state.until),
+              })}
         </Text>
       )}
       {state.kind === "expired" && (
         <Text style={{ color: C.danger }}>
-          Tu prueba terminó el {dateShort(state.until)}: ya no apareces en el mapa ni recibes citas nuevas. Elige un plan, canjea tus créditos o pide más días.
+          {t("Tu prueba terminó el {fecha}: ya no apareces en el mapa ni recibes citas nuevas. Elige un plan, canjea tus créditos o pide más días.", {
+            fecha: dateShort(state.until),
+          })}
         </Text>
       )}
       {state.kind !== "forever" && (
         <>
           {last?.status === "pendiente" ? (
-            <Muted>Pediste más días el {dateShort(last.created_at)}. Te avisamos en cuanto lo revisemos.</Muted>
+            <Muted>{t("Pediste más días el {fecha}. Te avisamos en cuanto lo revisemos.", { fecha: dateShort(last.created_at) })}</Muted>
           ) : (
             last && (
               <Text style={{ color: last.status === "aprobada" ? C.money : C.danger }}>
-                {last.status === "aprobada" ? `Te dimos ${last.days ?? ""} días más de prueba.` : "No pudimos darte más días de prueba."}
+                {last.status === "aprobada" ? t("Te dimos {n} días más de prueba.", { n: last.days ?? "" }) : t("No pudimos darte más días de prueba.")}
                 {last.admin_note ? ` ${last.admin_note}` : ""}
               </Text>
             )
           )}
-          <Button title={`Canjear créditos (${pro.credits ?? 0})`} variant="outline" icon="wallet-outline" onPress={() => router.push("/creditos")} />
-          {last?.status !== "pendiente" && !asking && <Button title="Pedir más días de prueba" variant="outline" onPress={() => setAsking(true)} />}
+          <Button title={t("Canjear créditos ({n})", { n: pro.credits ?? 0 })} variant="outline" icon="wallet-outline" onPress={() => router.push("/creditos")} />
+          {last?.status !== "pendiente" && !asking && <Button title={t("Pedir más días de prueba")} variant="outline" onPress={() => setAsking(true)} />}
           {asking && (
             <>
               <Field
-                label="¿Por qué necesitas más días? (opcional)"
+                label={t("¿Por qué necesitas más días? (opcional)")}
                 multiline
                 maxLength={500}
                 value={reason}
                 onChangeText={setReason}
-                placeholder="Ej.: apenas estoy subiendo mis servicios"
+                placeholder={t("Ej.: apenas estoy subiendo mis servicios")}
               />
               <ErrorText>{error}</ErrorText>
               <Row>
                 <View style={{ flex: 1 }}>
-                  <Button title="Cancelar" variant="outline" onPress={() => setAsking(false)} />
+                  <Button title={t("Cancelar")} variant="outline" onPress={() => setAsking(false)} />
                 </View>
                 <View style={{ flex: 1 }}>
                   <Button
-                    title="Enviar"
+                    title={t("Enviar")}
                     onPress={async () => {
                       setError("");
                       const { error } = await supabase().rpc("request_trial_extension", { p_reason: reason.trim() });

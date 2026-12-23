@@ -20,6 +20,7 @@ import {
   Sheet,
   styles,
   supabase,
+  t,
   Toggle,
   usage,
   useCategories,
@@ -45,6 +46,7 @@ type Edit = {
   active: boolean;
 };
 
+// Etiquetas en español; se traducen al pintarlas.
 const PRICE_TYPES: [PriceType, string][] = [
   ["fijo", "Precio fijo"],
   ["desde", "Desde"],
@@ -95,12 +97,12 @@ export default function Services() {
   const save = async () => {
     if (!edit) return;
     setError("");
-    if (edit.name.trim().length < 2) return setError("Escribe el nombre del servicio.");
+    if (edit.name.trim().length < 2) return setError(t("Escribe el nombre del servicio."));
     const price = edit.price.trim() ? Number(edit.price.replace(",", ".")) : null;
-    if (edit.price_type !== "cotizar" && (price === null || Number.isNaN(price) || price < 0)) return setError("Escribe el precio.");
+    if (edit.price_type !== "cotizar" && (price === null || Number.isNaN(price) || price < 0)) return setError(t("Escribe el precio."));
     const duration = Math.round(Number(edit.duration_min));
-    if (!(duration >= 10 && duration <= 720)) return setError("La duración va de 10 a 720 minutos.");
-    if (edit.modes.length === 0) return setError("Elige dónde das este servicio.");
+    if (!(duration >= 10 && duration <= 720)) return setError(t("La duración va de 10 a 720 minutos."));
+    if (edit.modes.length === 0) return setError(t("Elige dónde das este servicio."));
     const row = {
       pro_id: pro.id,
       name: edit.name.trim(),
@@ -124,18 +126,18 @@ export default function Services() {
     <Screen>
       {params.inicio === "1" && (
         <Card style={{ borderColor: C.money, backgroundColor: C.moneySoft }}>
-          <Text style={{ color: C.money, fontWeight: "700" }}>¡Tu perfil ya está en el mapa!</Text>
-          <Muted>Agrega tus servicios para que te puedan agendar. Te pusimos un horario de lunes a sábado; ajústalo en Mi perfil → Horarios.</Muted>
+          <Text style={{ color: C.money, fontWeight: "700" }}>{t("¡Tu perfil ya está en el mapa!")}</Text>
+          <Muted>{t("Agrega tus servicios para que te puedan agendar. Te pusimos un horario de lunes a sábado; ajústalo en Mi perfil → Horarios.")}</Muted>
         </Card>
       )}
-      <Button title="Horario de trabajo (días y horas)" icon="time-outline" variant="outline" onPress={() => router.push("/horarios")} />
-      {limit != null && <Muted>Servicios: {usage(rows.length, limit)} que permite tu plan.</Muted>}
+      <Button title={t("Horario de trabajo (días y horas)")} icon="time-outline" variant="outline" onPress={() => router.push("/horarios")} />
+      {limit != null && <Muted>{t("Servicios: {uso} que permite tu plan.", { uso: usage(rows.length, limit) })}</Muted>}
       {limit != null && rows.length >= limit ? (
-        <Button title="Llegaste al límite de tu plan · Ver planes" icon="rocket-outline" variant="outline" onPress={() => router.push("/plan")} />
+        <Button title={t("Llegaste al límite de tu plan · Ver planes")} icon="rocket-outline" variant="outline" onPress={() => router.push("/plan")} />
       ) : (
-        <Button title="Agregar servicio" icon="add" onPress={() => setEdit(blank())} />
+        <Button title={t("Agregar servicio")} icon="add" onPress={() => setEdit(blank())} />
       )}
-      {rows.length === 0 && <Empty title="Todavía no tienes servicios">Por ejemplo: «Consulta inicial», «Instalación de contacto», «Pastel 20 personas».</Empty>}
+      {rows.length === 0 && <Empty title={t("Todavía no tienes servicios")}>{t("Por ejemplo: «Consulta inicial», «Instalación de contacto», «Pastel 20 personas».")}</Empty>}
       {rows.map((s) => (
         <Pressable
           key={s.id}
@@ -159,22 +161,22 @@ export default function Services() {
               <Text style={{ fontWeight: "700", color: C.text }}>{priceLabel(s.price_type, s.price)}</Text>
             </Row>
             <Muted>
-              {minutes(s.duration_min)} · {s.modes.map((m) => `${MODE_ICON[m]} ${MODE_LABEL[m]}`).join(" · ")}
+              {minutes(s.duration_min)} · {s.modes.map((m) => `${MODE_ICON[m]} ${t(MODE_LABEL[m])}`).join(" · ")}
             </Muted>
             {s.category_id && <Muted>{categoryLabel(categories, s.category_id)}</Muted>}
-            {!s.active && <Pill label="Oculto" />}
+            {!s.active && <Pill label={t("Oculto")} />}
           </Card>
         </Pressable>
       ))}
 
-      <Sheet visible={edit !== null} title={edit?.id ? "Editar servicio" : "Nuevo servicio"} onClose={() => setEdit(null)}>
+      <Sheet visible={edit !== null} title={edit?.id ? t("Editar servicio") : t("Nuevo servicio")} onClose={() => setEdit(null)}>
         {edit && (
           <>
-            <Field label="Nombre" value={edit.name} onChangeText={(name) => setEdit({ ...edit, name })} />
-            <Field label="Descripción (opcional)" multiline value={edit.description} onChangeText={(description) => setEdit({ ...edit, description })} />
+            <Field label={t("Nombre")} value={edit.name} onChangeText={(name) => setEdit({ ...edit, name })} />
+            <Field label={t("Descripción (opcional)")} multiline value={edit.description} onChangeText={(description) => setEdit({ ...edit, description })} />
             {mine.length > 0 && (
               <>
-                <Text style={styles.label}>Categoría</Text>
+                <Text style={styles.label}>{t("Categoría")}</Text>
                 <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
                   {mine.map((id) => (
                     <Chip key={id} label={categoryLabel(categories, id)} on={edit.category_id === id} onPress={() => setEdit({ ...edit, category_id: edit.category_id === id ? null : id })} />
@@ -182,43 +184,43 @@ export default function Services() {
                 </View>
               </>
             )}
-            <Text style={styles.label}>Precio</Text>
+            <Text style={styles.label}>{t("Precio")}</Text>
             <Row style={{ flexWrap: "wrap" }}>
               {PRICE_TYPES.map(([type, label]) => (
-                <Chip key={type} label={label} on={edit.price_type === type} onPress={() => setEdit({ ...edit, price_type: type })} />
+                <Chip key={type} label={t(label)} on={edit.price_type === type} onPress={() => setEdit({ ...edit, price_type: type })} />
               ))}
             </Row>
             {edit.price_type !== "cotizar" ? (
-              <Field label="Precio (MXN)" keyboardType="decimal-pad" value={edit.price} onChangeText={(price) => setEdit({ ...edit, price })} />
+              <Field label={t("Precio (MXN)")} keyboardType="decimal-pad" value={edit.price} onChangeText={(price) => setEdit({ ...edit, price })} />
             ) : (
-              <Muted>El precio se acuerda en la cita.</Muted>
+              <Muted>{t("El precio se acuerda en la cita.")}</Muted>
             )}
-            <Text style={styles.label}>Duración (lo que se aparta en tu agenda)</Text>
+            <Text style={styles.label}>{t("Duración (lo que se aparta en tu agenda)")}</Text>
             <Row style={{ flexWrap: "wrap" }}>
               {DURATIONS.map((m) => (
                 <Chip key={m} label={minutes(m)} on={edit.duration_min === String(m)} onPress={() => setEdit({ ...edit, duration_min: String(m) })} />
               ))}
             </Row>
-            <Field label="Minutos" keyboardType="number-pad" value={edit.duration_min} onChangeText={(duration_min) => setEdit({ ...edit, duration_min })} />
-            <Text style={styles.label}>Dónde lo das</Text>
+            <Field label={t("Minutos")} keyboardType="number-pad" value={edit.duration_min} onChangeText={(duration_min) => setEdit({ ...edit, duration_min })} />
+            <Text style={styles.label}>{t("Dónde lo das")}</Text>
             <Row style={{ flexWrap: "wrap" }}>
               {pro.modes.map((m) => {
                 const on = edit.modes.includes(m);
-                return <Chip key={m} label={`${MODE_ICON[m]} ${MODE_LABEL[m]}`} on={on} onPress={() => setEdit({ ...edit, modes: on ? edit.modes.filter((x) => x !== m) : [...edit.modes, m] })} />;
+                return <Chip key={m} label={`${MODE_ICON[m]} ${t(MODE_LABEL[m])}`} on={on} onPress={() => setEdit({ ...edit, modes: on ? edit.modes.filter((x) => x !== m) : [...edit.modes, m] })} />;
               })}
             </Row>
-            <Toggle label="Visible para agendar" value={edit.active} onChange={(active) => setEdit({ ...edit, active })} />
+            <Toggle label={t("Visible para agendar")} value={edit.active} onChange={(active) => setEdit({ ...edit, active })} />
             <ErrorText>{error}</ErrorText>
-            <Button title="Guardar" onPress={save} />
+            <Button title={t("Guardar")} onPress={save} />
             {edit.id && (
               <Button
-                title="Borrar servicio"
+                title={t("Borrar servicio")}
                 variant="danger"
                 onPress={() =>
-                  Alert.alert("Borrar servicio", "Las citas que ya tienes con este servicio se conservan.", [
-                    { text: "Cancelar" },
+                  Alert.alert(t("Borrar servicio"), t("Las citas que ya tienes con este servicio se conservan."), [
+                    { text: t("Cancelar") },
                     {
-                      text: "Borrar",
+                      text: t("Borrar"),
                       style: "destructive",
                       onPress: async () => {
                         const { error } = await supabase().from("services").delete().eq("id", edit.id!);

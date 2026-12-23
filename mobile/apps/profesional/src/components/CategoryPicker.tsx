@@ -1,5 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
-import { C, categoryIcon, childrenOf, Chip, Muted, parentsOf, Row, styles, useCategories } from "@akos/shared";
+import { C, categoryIcon, childrenOf, Chip, localName, Muted, parentsOf, Row, styles, t, useCategories } from "@akos/shared";
 import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
 
@@ -12,7 +12,7 @@ export function CategoryPicker({ value, onChange }: { value: string[]; onChange:
   const [open, setOpen] = useState<string | null>(null);
   const parents = parentsOf(categories);
 
-  if (!categories.length) return <Muted>Cargando categorías…</Muted>;
+  if (!categories.length) return <Muted>{t("Cargando categorías…")}</Muted>;
   return (
     <View style={{ gap: 8 }}>
       {parents.map((p) => {
@@ -35,7 +35,7 @@ export function CategoryPicker({ value, onChange }: { value: string[]; onChange:
               >
                 <Ionicons name={on ? "checkbox" : "square-outline"} size={22} color={on ? C.brand : C.muted} />
                 <Ionicons name={categoryIcon(p.icon)} size={18} color={C.text} />
-                <Text style={{ fontWeight: "600", color: C.text, flex: 1 }}>{p.name}</Text>
+                <Text style={{ fontWeight: "600", color: C.text, flex: 1 }}>{localName(p)}</Text>
               </Pressable>
               {subs.length > 0 && (
                 <Pressable hitSlop={8} onPress={() => setOpen(expanded ? "" : p.id)}>
@@ -53,7 +53,7 @@ export function CategoryPicker({ value, onChange }: { value: string[]; onChange:
                   return (
                     <Chip
                       key={s.id}
-                      label={s.name}
+                      label={localName(s)}
                       on={subOn}
                       onPress={() => onChange(subOn ? value.filter((id) => id !== s.id) : [...new Set([...value, s.id, p.id])])}
                     />

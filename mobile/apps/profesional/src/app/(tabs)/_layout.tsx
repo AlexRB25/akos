@@ -1,5 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
-import { C, Loading, useSession } from "@akos/shared";
+import { C, Loading, t, useSession } from "@akos/shared";
 import { Redirect, Tabs, useRouter } from "expo-router";
 import { Pressable, type ColorValue } from "react-native";
 
@@ -29,20 +29,20 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="index"
         options={{
-          title: "Agenda",
+          title: t("Agenda"),
           tabBarIcon: icon("calendar"),
           // Atajo al horario de trabajo (días y horas en que te pueden agendar).
           headerRight: () => (
-            <Pressable onPress={() => router.push("/horarios")} hitSlop={10} style={{ marginRight: 16 }} accessibilityLabel="Horario de trabajo">
+            <Pressable onPress={() => router.push("/horarios")} hitSlop={10} style={{ marginRight: 16 }} accessibilityLabel={t("Horario de trabajo")}>
               <Ionicons name="time-outline" size={24} color="#fff" />
             </Pressable>
           ),
         }}
       />
-      <Tabs.Screen name="resumen" options={{ title: "Resumen", tabBarIcon: icon("stats-chart") }} />
-      <Tabs.Screen name="perfil" options={{ title: "Mi perfil", tabBarIcon: icon("person-circle") }} />
-      <Tabs.Screen name="resenas" options={{ title: "Reseñas", tabBarIcon: icon("star") }} />
-      <Tabs.Screen name="mas" options={{ title: "Más", tabBarIcon: icon("ellipsis-horizontal") }} />
+      <Tabs.Screen name="resumen" options={{ title: t("Resumen"), tabBarIcon: icon("stats-chart") }} />
+      <Tabs.Screen name="perfil" options={{ title: t("Mi perfil"), tabBarIcon: icon("person-circle") }} />
+      <Tabs.Screen name="resenas" options={{ title: t("Reseñas"), tabBarIcon: icon("star") }} />
+      <Tabs.Screen name="mas" options={{ title: t("Más"), tabBarIcon: icon("ellipsis-horizontal") }} />
     </Tabs>
   );
 }

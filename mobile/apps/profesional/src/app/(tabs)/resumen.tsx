@@ -1,4 +1,4 @@
-import { addDays, C, Card, Chip, dayLabel, dbError, ErrorText, H2, Loading, money, Muted, Row, Screen, Stars, supabase, useSession, ymd, type ProStats } from "@akos/shared";
+import { addDays, C, Card, Chip, dayLabel, dbError, ErrorText, H2, Loading, money, Muted, Row, Screen, Stars, supabase, t, useSession, ymd, type ProStats } from "@akos/shared";
 import { useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
 import { Text, View } from "react-native";
@@ -45,7 +45,7 @@ export default function Summary() {
     <Screen>
       <Row>
         {PERIODS.map(([key, label]) => (
-          <Chip key={key} label={label} on={period === key} onPress={() => setPeriod(key)} />
+          <Chip key={key} label={t(label)} on={period === key} onPress={() => setPeriod(key)} />
         ))}
       </Row>
       <ErrorText>{error}</ErrorText>
@@ -54,27 +54,32 @@ export default function Summary() {
       ) : (
         <>
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>
-            {tile("Cobrado", money(stats.earned), C.money)}
-            {tile("Citas terminadas", by.completada ?? 0)}
-            {tile("Solicitudes por responder", stats.pending_now, stats.pending_now ? C.brand : C.text)}
-            {tile("Próximas confirmadas", stats.upcoming)}
-            {tile("Clientes nuevos", stats.new_clients)}
-            {tile("En favoritos", stats.favorites)}
+            {tile(t("Cobrado"), money(stats.earned), C.money)}
+            {tile(t("Citas terminadas"), by.completada ?? 0)}
+            {tile(t("Solicitudes por responder"), stats.pending_now, stats.pending_now ? C.brand : C.text)}
+            {tile(t("Próximas confirmadas"), stats.upcoming)}
+            {tile(t("Clientes nuevos"), stats.new_clients)}
+            {tile(t("En favoritos"), stats.favorites)}
           </View>
           <Card>
-            <H2>Calificación</H2>
+            <H2>{t("Calificación")}</H2>
             <Stars value={stats.rating_avg} count={stats.rating_count} size={18} />
           </Card>
           <Card>
-            <H2>Resultado de tus citas</H2>
+            <H2>{t("Resultado de tus citas")}</H2>
             <Muted>
-              Terminadas {by.completada ?? 0} · No asistieron {by.no_asistio ?? 0} · Canceladas {by.cancelada ?? 0} · Rechazadas {by.rechazada ?? 0} · Sin
-              respuesta {by.expirada ?? 0}
+              {t("Terminadas {terminadas} · No asistieron {faltas} · Canceladas {canceladas} · Rechazadas {rechazadas} · Sin respuesta {vencidas}", {
+                terminadas: by.completada ?? 0,
+                faltas: by.no_asistio ?? 0,
+                canceladas: by.cancelada ?? 0,
+                rechazadas: by.rechazada ?? 0,
+                vencidas: by.expirada ?? 0,
+              })}
             </Muted>
           </Card>
           <Card>
-            <H2>Citas por día</H2>
-            {stats.by_day.length === 0 && <Muted>Sin citas en este periodo.</Muted>}
+            <H2>{t("Citas por día")}</H2>
+            {stats.by_day.length === 0 && <Muted>{t("Sin citas en este periodo.")}</Muted>}
             {stats.by_day.map((d) => (
               <Row key={d.day}>
                 <Text style={{ width: 92, color: C.muted, fontSize: 12 }}>{dayLabel(d.day)}</Text>
@@ -87,7 +92,7 @@ export default function Summary() {
           </Card>
           {stats.top_services.length > 0 && (
             <Card>
-              <H2>Servicios más pedidos</H2>
+              <H2>{t("Servicios más pedidos")}</H2>
               {stats.top_services.map((s) => (
                 <Row key={s.name} style={{ justifyContent: "space-between" }}>
                   <Text style={{ color: C.text, flex: 1 }}>{s.name}</Text>

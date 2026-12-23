@@ -1,5 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
-import { C, Chip, Muted, Row, styles, supabase, uploadDoc, removeDoc, type DocKind } from "@akos/shared";
+import { C, Chip, Muted, Row, styles, supabase, t, uploadDoc, removeDoc, type DocKind } from "@akos/shared";
 import * as DocumentPicker from "expo-document-picker";
 import { Image } from "expo-image";
 import * as ImagePicker from "expo-image-picker";
@@ -9,6 +9,7 @@ import { Alert, Pressable, Text, View } from "react-native";
 /** Archivo elegido en el teléfono (foto o PDF), aún sin subir. */
 export type LocalFile = { uri: string; mimeType: string; name?: string };
 
+/** Nombre de cada tipo de documento, en español (se traduce con t() al pintarlo). */
 export const DOC_LABEL: Record<DocKind, string> = {
   foto_titular: "Foto del titular",
   identificacion: "Identificación oficial",
@@ -23,7 +24,7 @@ export const isPdf = (mimeType: string | null | undefined, path = "") => mimeTyp
 async function takePhoto(selfie: boolean): Promise<LocalFile | null> {
   const permission = await ImagePicker.requestCameraPermissionsAsync();
   if (!permission.granted) {
-    Alert.alert("Sin permiso", "Permite el uso de la cámara o elige la foto de tu galería.");
+    Alert.alert(t("Sin permiso"), t("Permite el uso de la cámara o elige la foto de tu galería."));
     return null;
   }
   const result = await ImagePicker.launchCameraAsync({
@@ -44,7 +45,7 @@ async function choosePdf(): Promise<LocalFile | null> {
   if (result.canceled) return null;
   const file = result.assets[0];
   if (file.size && file.size > MAX_BYTES) {
-    Alert.alert("Archivo muy pesado", "El PDF pesa más de 10 MB. Comprímelo o sube una foto del documento.");
+    Alert.alert(t("Archivo muy pesado"), t("El PDF pesa más de 10 MB. Comprímelo o sube una foto del documento."));
     return null;
   }
   return { uri: file.uri, mimeType: "application/pdf", name: file.name };
@@ -58,12 +59,12 @@ export function pickFile(opts: { selfie?: boolean; pdf?: boolean } = {}): Promis
   return new Promise((resolve) => {
     const run = (fn: () => Promise<LocalFile | null>) => async () => resolve(await fn().catch(() => null));
     const options: { text: string; style?: "cancel"; onPress: () => void }[] = [
-      { text: "Tomar foto", onPress: run(() => takePhoto(!!opts.selfie)) },
-      { text: "Elegir foto", onPress: run(choosePhoto) },
+      { text: t("Tomar foto"), onPress: run(() => takePhoto(!!opts.selfie)) },
+      { text: t("Elegir foto"), onPress: run(choosePhoto) },
     ];
-    if (opts.pdf) options.push({ text: "Elegir PDF", onPress: run(choosePdf) });
-    options.push({ text: "Cancelar", style: "cancel", onPress: () => resolve(null) });
-    Alert.alert(opts.selfie ? "Foto del titular" : "Agregar documento", opts.pdf ? "Una foto o un PDF (hasta 10 MB)." : "¿De dónde la tomamos?", options, {
+    if (opts.pdf) options.push({ text: t("Elegir PDF"), onPress: run(choosePdf) });
+    options.push({ text: t("Cancelar"), style: "cancel", onPress: () => resolve(null) });
+    Alert.alert(opts.selfie ? t("Foto del titular") : t("Agregar documento"), opts.pdf ? t("Una foto o un PDF (hasta 10 MB).") : t("¿De dónde la tomamos?"), options, {
       cancelable: true,
       onDismiss: () => resolve(null),
     });
@@ -73,7 +74,7 @@ export function pickFile(opts: { selfie?: boolean; pdf?: boolean } = {}): Promis
 /** Sube un documento al bucket privado y lo registra para revisión. Devuelve un mensaje si falla. */
 export async function saveDocument(userId: string, proId: string, kind: DocKind, file: LocalFile, label = "") {
   const { path, error } = await uploadDoc(userId, file.uri, file.mimeType);
-  if (error) return "No se pudo subir el archivo. Revisa tu conexión.";
+  if (error) return t("No se pudo subir el archivo. Revisa tu conexión.");
   const saved = await supabase()
     .from("pro_documents")
     .insert({ pro_id: proId, kind, path, label: (label || file.name || "").slice(0, 100) });
@@ -94,9 +95,9 @@ export type LocalDocs = {
 export const EMPTY_DOCS: LocalDocs = { foto_titular: null, identificacion: [], licencias: [] };
 
 export function docsError(docs: LocalDocs, needsLicense: boolean) {
-  if (!docs.foto_titular) return "Agrega una foto del titular.";
-  if (!docs.identificacion.length) return "Agrega tu identificación oficial (INE o pasaporte).";
-  if (needsLicense && !docs.licencias.length) return "Para Salud y Abogados pedimos tu cédula profesional.";
+  if (!docs.foto_titular) return t("Agrega una foto del titular.");
+  if (!docs.identificacion.length) return t("Agrega tu identificación oficial (INE o pasaporte).");
+  if (needsLicense && !docs.licencias.length) return t("Para Salud y Abogados pedimos tu cédula profesional.");
   return "";
 }
 
@@ -162,17 +163,19 @@ export function VerificationFields({ docs, set, needsLicense }: { docs: LocalDoc
     <View style={{ gap: 14 }}>
       <Row style={{ alignItems: "flex-start" }}>
         <Ionicons name="lock-closed-outline" size={18} color={C.muted} />
-        <Muted style={{ flex: 1 }}>Tus documentos son privados: solo los ve el equipo de Akos para darte la insignia de verificado. Tus clientes no los ven.</Muted>
+        <Muted style={{ flex: 1 }}>
+          {t("Tus documentos son privados: solo los ve el equipo de Akos para darte la insignia de verificado. Tus clientes no los ven.")}
+        </Muted>
       </Row>
 
       <View style={{ gap: 6 }}>
-        <Text style={styles.label}>Foto del titular (tu cara, de frente) *</Text>
+        <Text style={styles.label}>{t("Foto del titular (tu cara, de frente) *")}</Text>
         <Row>
           {docs.foto_titular ? (
             <FileThumb file={docs.foto_titular} onRemove={() => set({ ...docs, foto_titular: null })} />
           ) : (
             <AddTile
-              label="Tomar foto"
+              label={t("Tomar foto")}
               onPress={async () => {
                 const file = await pickFile({ selfie: true });
                 if (file) set({ ...docs, foto_titular: file });
@@ -183,19 +186,19 @@ export function VerificationFields({ docs, set, needsLicense }: { docs: LocalDoc
       </View>
 
       <View style={{ gap: 6 }}>
-        <Text style={styles.label}>Identificación oficial: INE o pasaporte * (frente y, si quieres, reverso; foto o PDF)</Text>
+        <Text style={styles.label}>{t("Identificación oficial: INE o pasaporte * (frente y, si quieres, reverso; foto o PDF)")}</Text>
         <Row style={{ flexWrap: "wrap", alignItems: "flex-start" }}>
           {docs.identificacion.map((file, i) => (
             <FileThumb
               key={file.uri}
               file={file}
-              caption={i === 0 ? "Frente" : "Reverso"}
+              caption={i === 0 ? t("Frente") : t("Reverso")}
               onRemove={() => set({ ...docs, identificacion: docs.identificacion.filter((_, j) => j !== i) })}
             />
           ))}
           {docs.identificacion.length < 2 && (
             <AddTile
-              label={docs.identificacion.length ? "Reverso" : "Frente"}
+              label={docs.identificacion.length ? t("Reverso") : t("Frente")}
               onPress={async () => {
                 const file = await pickFile({ pdf: true });
                 if (file) set({ ...docs, identificacion: [...docs.identificacion, file] });
@@ -206,24 +209,24 @@ export function VerificationFields({ docs, set, needsLicense }: { docs: LocalDoc
       </View>
 
       <View style={{ gap: 6 }}>
-        <Text style={styles.label}>Cédula profesional o certificados {needsLicense ? "*" : "(opcional)"}</Text>
-        {needsLicense && <Muted>Para Salud y Abogados pedimos tu cédula profesional.</Muted>}
+        <Text style={styles.label}>{needsLicense ? t("Cédula profesional o certificados *") : t("Cédula profesional o certificados (opcional)")}</Text>
+        {needsLicense && <Muted>{t("Para Salud y Abogados pedimos tu cédula profesional.")}</Muted>}
         <Row>
-          <Chip label="Cédula profesional" on={licenseKind === "cedula"} onPress={() => setLicenseKind("cedula")} />
-          <Chip label="Certificado o título" on={licenseKind === "certificado"} onPress={() => setLicenseKind("certificado")} />
+          <Chip label={t("Cédula profesional")} on={licenseKind === "cedula"} onPress={() => setLicenseKind("cedula")} />
+          <Chip label={t("Certificado o título")} on={licenseKind === "certificado"} onPress={() => setLicenseKind("certificado")} />
         </Row>
         <Row style={{ flexWrap: "wrap", alignItems: "flex-start" }}>
           {docs.licencias.map((item, i) => (
             <FileThumb
               key={item.file.uri}
               file={item.file}
-              caption={item.kind === "cedula" ? "Cédula" : "Certificado"}
+              caption={item.kind === "cedula" ? t("Cédula") : t("Certificado")}
               onRemove={() => set({ ...docs, licencias: docs.licencias.filter((_, j) => j !== i) })}
             />
           ))}
           {docs.licencias.length < 6 && (
             <AddTile
-              label={licenseKind === "cedula" ? "Cédula" : "Certificado"}
+              label={licenseKind === "cedula" ? t("Cédula") : t("Certificado")}
               onPress={async () => {
                 const file = await pickFile({ pdf: true });
                 if (file) set({ ...docs, licencias: [...docs.licencias, { kind: licenseKind, file }] });

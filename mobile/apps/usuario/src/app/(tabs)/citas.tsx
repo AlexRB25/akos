@@ -24,6 +24,7 @@ import {
   STATUS_LABEL,
   STATUS_TONE,
   supabase,
+  t,
   time,
   useSession,
   whatsappNumber,
@@ -83,8 +84,8 @@ export default function Appointments() {
   if (!session)
     return (
       <Screen>
-        <Empty title="Entra para ver tus citas">Agenda con profesionales cerca de ti y recibe avisos cuando te confirmen.</Empty>
-        <Button title="Entrar" onPress={() => router.push("/entrar")} />
+        <Empty title={t("Entra para ver tus citas")}>{t("Agenda con profesionales cerca de ti y recibe avisos cuando te confirmen.")}</Empty>
+        <Button title={t("Entrar")} onPress={() => router.push("/entrar")} />
       </Screen>
     );
   if (!rows) return <Loading />;
@@ -94,7 +95,7 @@ export default function Appointments() {
   const list = tab === "proximas" ? upcoming : history;
   const run = async (fn: string, args: Record<string, unknown>) => {
     const { error } = await supabase().rpc(fn, args);
-    if (error) Alert.alert("No se pudo", dbError(error));
+    if (error) Alert.alert(t("No se pudo"), dbError(error));
     await load();
     return !error;
   };
@@ -116,17 +117,17 @@ export default function Appointments() {
       >
         {params.nueva === "1" && (
           <Card style={{ borderColor: C.money, backgroundColor: C.moneySoft }}>
-            <Text style={{ color: C.money, fontWeight: "700" }}>¡Listo! Tu cita quedó registrada.</Text>
-            <Muted>Te avisamos cuando el profesional la confirme.</Muted>
+            <Text style={{ color: C.money, fontWeight: "700" }}>{t("¡Listo! Tu cita quedó registrada.")}</Text>
+            <Muted>{t("Te avisamos cuando el profesional la confirme.")}</Muted>
           </Card>
         )}
         <Row>
-          <Chip label={`Próximas (${upcoming.length})`} on={tab === "proximas"} onPress={() => setTab("proximas")} />
-          <Chip label="Historial" on={tab === "historial"} onPress={() => setTab("historial")} />
+          <Chip label={t("Próximas ({n})", { n: upcoming.length })} on={tab === "proximas"} onPress={() => setTab("proximas")} />
+          <Chip label={t("Historial")} on={tab === "historial"} onPress={() => setTab("historial")} />
         </Row>
         {list.length === 0 && (
-          <Empty title={tab === "proximas" ? "No tienes citas por venir" : "Aún no hay historial"}>
-            {tab === "proximas" ? "Busca un profesional en Explorar y agenda." : undefined}
+          <Empty title={tab === "proximas" ? t("No tienes citas por venir") : t("Aún no hay historial")}>
+            {tab === "proximas" ? t("Busca un profesional en Explorar y agenda.") : undefined}
           </Empty>
         )}
         {list.map((a) => {
@@ -138,40 +139,40 @@ export default function Appointments() {
                 <Row>
                   <Avatar path={a.pro?.avatar_path} name={a.pro?.name ?? "?"} size={42} />
                   <View style={{ flex: 1 }}>
-                    <Text style={{ fontWeight: "700", color: C.text }}>{a.pro?.name ?? "Profesional"}</Text>
+                    <Text style={{ fontWeight: "700", color: C.text }}>{a.pro?.name ?? t("Profesional")}</Text>
                     <Muted>{a.service_name}</Muted>
                   </View>
-                  <Pill label={STATUS_LABEL[a.status]} tone={STATUS_TONE[a.status]} />
+                  <Pill label={t(STATUS_LABEL[a.status])} tone={STATUS_TONE[a.status]} />
                 </Row>
               </Pressable>
               <Text style={{ color: C.text, fontWeight: "600", textTransform: "capitalize" }}>{dateTime(a.starts_at, tz)}</Text>
               <Muted>
-                {MODE_ICON[a.mode]} {MODE_LABEL[a.mode]}
+                {MODE_ICON[a.mode]} {t(MODE_LABEL[a.mode])}
                 {a.mode === "domicilio" && a.address ? ` · ${a.address}` : ""}
                 {a.mode === "local" && a.pro?.show_exact_location ? ` · ${[a.pro.address, a.pro.city].filter(Boolean).join(", ")}` : ""}
                 {" · "}
                 {a.final_price != null ? money(a.final_price) : priceLabel(a.price_type, a.price)}
               </Muted>
-              {a.status === "pendiente" && a.respond_by && <Muted>Esperando respuesta (a más tardar {time(a.respond_by, tz)}).</Muted>}
+              {a.status === "pendiente" && a.respond_by && <Muted>{t("Esperando respuesta (a más tardar {hora}).", { hora: time(a.respond_by, tz) })}</Muted>}
               {!!a.pro_message && (
                 <View style={{ backgroundColor: C.background, borderRadius: 10, padding: 10 }}>
-                  <Text style={{ fontWeight: "600", color: C.text, fontSize: 12 }}>Mensaje del profesional</Text>
+                  <Text style={{ fontWeight: "600", color: C.text, fontSize: 12 }}>{t("Mensaje del profesional")}</Text>
                   <Text style={{ color: C.text }}>{a.pro_message}</Text>
                 </View>
               )}
-              {a.status === "cancelada" && !!a.cancel_reason && <Muted>Motivo: {a.cancel_reason}</Muted>}
-              {a.client_attended_at && a.status === "aceptada" && <Pill label="Marcaste que llegaste" tone="ok" />}
+              {a.status === "cancelada" && !!a.cancel_reason && <Muted>{t("Motivo: {motivo}", { motivo: a.cancel_reason })}</Muted>}
+              {a.client_attended_at && a.status === "aceptada" && <Pill label={t("Marcaste que llegaste")} tone="ok" />}
               {a.review && (
                 <Muted>
-                  Tu calificación: <Text style={{ color: C.gold }}>{"★".repeat(a.review.rating)}</Text> {a.review.comment}
+                  {t("Tu calificación:")} <Text style={{ color: C.gold }}>{"★".repeat(a.review.rating)}</Text> {a.review.comment}
                 </Muted>
               )}
               <Row style={{ flexWrap: "wrap" }}>
-                {canAttend && <Button small title="Ya estoy aquí / asistí" icon="checkmark-circle-outline" onPress={() => run("confirm_attendance", { p_id: a.id })} />}
+                {canAttend && <Button small title={t("Ya estoy aquí / asistí")} icon="checkmark-circle-outline" onPress={() => run("confirm_attendance", { p_id: a.id })} />}
                 {a.status === "completada" && (
                   <Button
                     small
-                    title={a.review ? "Editar calificación" : "Calificar"}
+                    title={a.review ? t("Editar calificación") : t("Calificar")}
                     icon="star-outline"
                     variant={a.review ? "outline" : "primary"}
                     onPress={() => setRating({ row: a, stars: a.review?.rating ?? 5, comment: a.review?.comment ?? "" })}
@@ -183,17 +184,17 @@ export default function Appointments() {
                 {a.status === "aceptada" && a.mode === "local" && a.pro?.show_exact_location && (
                   <Button
                     small
-                    title="Cómo llegar"
+                    title={t("Cómo llegar")}
                     icon="navigate-outline"
                     variant="outline"
                     onPress={() => Linking.openURL(`https://www.google.com/maps/dir/?api=1&destination=${a.pro!.lat},${a.pro!.lng}`)}
                   />
                 )}
                 {ACTIVE.includes(a.status) && new Date(a.starts_at).getTime() > now && (
-                  <Button small title="Cancelar" variant="danger" onPress={() => setCancelling(a)} />
+                  <Button small title={t("Cancelar")} variant="danger" onPress={() => setCancelling(a)} />
                 )}
                 {!ACTIVE.includes(a.status) && (
-                  <Button small title="Agendar otra vez" variant="outline" onPress={() => router.push({ pathname: "/agendar/[id]", params: { id: a.pro_id, ...(a.service_id ? { servicio: a.service_id } : {}) } })} />
+                  <Button small title={t("Agendar otra vez")} variant="outline" onPress={() => router.push({ pathname: "/agendar/[id]", params: { id: a.pro_id, ...(a.service_id ? { servicio: a.service_id } : {}) } })} />
                 )}
               </Row>
             </Card>
@@ -202,16 +203,16 @@ export default function Appointments() {
         <Pressable onPress={() => router.push("/notificaciones")} style={{ alignSelf: "center", padding: 8 }}>
           <Row>
             <Ionicons name="notifications-outline" size={16} color={C.muted} />
-            <Muted>Ver notificaciones</Muted>
+            <Muted>{t("Ver notificaciones")}</Muted>
           </Row>
         </Pressable>
       </ScrollView>
 
-      <Sheet visible={cancelling !== null} title="Cancelar cita" onClose={() => setCancelling(null)}>
-        <Muted>Le avisamos al profesional. Si quieres, dile por qué.</Muted>
-        <Field placeholder="Motivo (opcional)" value={reason} onChangeText={setReason} />
+      <Sheet visible={cancelling !== null} title={t("Cancelar cita")} onClose={() => setCancelling(null)}>
+        <Muted>{t("Le avisamos al profesional. Si quieres, dile por qué.")}</Muted>
+        <Field placeholder={t("Motivo (opcional)")} value={reason} onChangeText={setReason} />
         <Button
-          title="Cancelar la cita"
+          title={t("Cancelar la cita")}
           variant="danger"
           onPress={async () => {
             if (!cancelling) return;
@@ -223,17 +224,17 @@ export default function Appointments() {
         />
       </Sheet>
 
-      <Sheet visible={rating !== null} title="Califica tu cita" onClose={() => setRating(null)}>
+      <Sheet visible={rating !== null} title={t("Califica tu cita")} onClose={() => setRating(null)}>
         {rating && (
           <>
             <Muted>
               {rating.row.pro?.name} · {rating.row.service_name}
             </Muted>
             <StarInput value={rating.stars} onChange={(stars) => setRating({ ...rating, stars })} />
-            <Field multiline placeholder="Cuéntales a otros cómo te fue (opcional)" value={rating.comment} onChangeText={(comment) => setRating({ ...rating, comment })} />
+            <Field multiline placeholder={t("Cuéntales a otros cómo te fue (opcional)")} value={rating.comment} onChangeText={(comment) => setRating({ ...rating, comment })} />
             <ErrorText>{error}</ErrorText>
             <Button
-              title="Enviar calificación"
+              title={t("Enviar calificación")}
               onPress={async () => {
                 setError("");
                 const { error } = await supabase().rpc("rate_appointment", { p_id: rating.row.id, p_rating: rating.stars, p_comment: rating.comment.trim() });

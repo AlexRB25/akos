@@ -1,5 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
-import { Avatar, C, distance, MODE_ICON, money, Muted, Pill, Row, Stars, styles, type Mode } from "@akos/shared";
+import { Avatar, C, categoryNameLocal, distance, MODE_ICON, money, Muted, Pill, Row, Stars, styles, t, useCategories, type Mode } from "@akos/shared";
 import { Pressable, Text, View } from "react-native";
 
 export type ProRowData = {
@@ -21,6 +21,7 @@ export type ProRowData = {
 
 /** Tarjeta de un profesional en la lista, en favoritos y en la vista previa del mapa. */
 export function ProRow({ row, onPress, right }: { row: ProRowData; onPress: () => void; right?: React.ReactNode }) {
+  const categories = useCategories();
   return (
     <Pressable onPress={onPress} style={[styles.card, { flexDirection: "row", gap: 12 }, row.featured && { borderColor: C.brand, borderWidth: 1.5 }]}>
       <Avatar path={row.avatar_path} name={row.name} size={56} />
@@ -36,17 +37,17 @@ export function ProRow({ row, onPress, right }: { row: ProRowData; onPress: () =
             {row.headline}
           </Muted>
         )}
-        {row.categories && row.categories.length > 0 && <Muted numberOfLines={1}>{row.categories.slice(0, 3).join(" · ")}</Muted>}
+        {row.categories && row.categories.length > 0 && <Muted numberOfLines={1}>{row.categories.slice(0, 3).map((name) => categoryNameLocal(categories, name)).join(" · ")}</Muted>}
         <Row style={{ flexWrap: "wrap", gap: 6 }}>
           <Stars value={row.rating_avg} count={row.rating_count} />
           {row.distance_km != null && <Muted>· {distance(row.distance_km)}</Muted>}
           {!row.distance_km && row.city ? <Muted>· {row.city}</Muted> : null}
-          {row.min_price != null && <Muted>· desde {money(row.min_price)}</Muted>}
+          {row.min_price != null && <Muted>· {t("desde {precio}", { precio: money(row.min_price) })}</Muted>}
           <Muted>{row.modes.map((m) => MODE_ICON[m]).join(" ")}</Muted>
         </Row>
         <Row style={{ gap: 6 }}>
-          {row.featured && <Pill label="Destacado" tone="brand" />}
-          {row.open_now !== undefined && <Pill label={row.open_now ? "Disponible hoy" : "Cerrado ahora"} tone={row.open_now ? "ok" : "muted"} />}
+          {row.featured && <Pill label={t("Destacado")} tone="brand" />}
+          {row.open_now !== undefined && <Pill label={row.open_now ? t("Disponible hoy") : t("Cerrado ahora")} tone={row.open_now ? "ok" : "muted"} />}
         </Row>
       </View>
       {right}

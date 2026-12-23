@@ -1,4 +1,5 @@
 // Formatos de toda la app. Las fechas se muestran en la zona del profesional (Ciudad de México por omisión).
+import { locale, t } from "./i18n";
 import type { AppointmentStatus, Mode, PriceType } from "./types";
 
 export const DEFAULT_TZ = "America/Mexico_City";
@@ -6,12 +7,12 @@ export const WEEKDAYS = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "
 export const WEEKDAYS_SHORT = ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"];
 
 export const money = (value: number | string | null | undefined) =>
-  Number(value ?? 0).toLocaleString("es-MX", { style: "currency", currency: "MXN", maximumFractionDigits: Number(value ?? 0) % 1 ? 2 : 0 });
+  Number(value ?? 0).toLocaleString(locale(), { style: "currency", currency: "MXN", maximumFractionDigits: Number(value ?? 0) % 1 ? 2 : 0 });
 
 /** Precio de un servicio según su tipo: "$350", "Desde $350", "A cotizar". */
 export function priceLabel(type: PriceType, price: number | null | undefined) {
-  if (type === "cotizar" || price == null) return "A cotizar";
-  return type === "desde" ? `Desde ${money(price)}` : money(price);
+  if (type === "cotizar" || price == null) return t("A cotizar");
+  return type === "desde" ? t("Desde {precio}", { precio: money(price) }) : money(price);
 }
 
 export const minutes = (value: number) => (value >= 60 ? `${Math.floor(value / 60)} h${value % 60 ? ` ${value % 60} min` : ""}` : `${value} min`);
@@ -20,13 +21,13 @@ export const distance = (km: number | null | undefined) =>
   km == null ? "" : km < 1 ? `${Math.round(km * 1000)} m` : `${km.toFixed(km < 10 ? 1 : 0)} km`;
 
 export const time = (iso: string, tz = DEFAULT_TZ) =>
-  new Date(iso).toLocaleTimeString("es-MX", { timeZone: tz, hour: "2-digit", minute: "2-digit", hour12: false });
+  new Date(iso).toLocaleTimeString(locale(), { timeZone: tz, hour: "2-digit", minute: "2-digit", hour12: false });
 
 export const dateLong = (iso: string, tz = DEFAULT_TZ) =>
-  new Date(iso).toLocaleDateString("es-MX", { timeZone: tz, weekday: "long", day: "numeric", month: "long" });
+  new Date(iso).toLocaleDateString(locale(), { timeZone: tz, weekday: "long", day: "numeric", month: "long" });
 
 export const dateShort = (iso: string, tz = DEFAULT_TZ) =>
-  new Date(iso).toLocaleDateString("es-MX", { timeZone: tz, day: "numeric", month: "short", year: "numeric" });
+  new Date(iso).toLocaleDateString(locale(), { timeZone: tz, day: "numeric", month: "short", year: "numeric" });
 
 export const dateTime = (iso: string, tz = DEFAULT_TZ) => `${dateLong(iso, tz)} · ${time(iso, tz)}`;
 
@@ -50,7 +51,7 @@ export function nextDays(n: number, tz = DEFAULT_TZ) {
 export const weekdayOf = (day: string) => new Date(`${day}T12:00:00Z`).getUTCDay();
 
 export const dayLabel = (day: string) =>
-  new Date(`${day}T12:00:00Z`).toLocaleDateString("es-MX", { timeZone: "UTC", weekday: "short", day: "numeric", month: "short" });
+  new Date(`${day}T12:00:00Z`).toLocaleDateString(locale(), { timeZone: "UTC", weekday: "short", day: "numeric", month: "short" });
 
 /** El instante UTC de una hora local en una zona ("2026-12-20", "10:30", "America/Mexico_City"). */
 export function zonedInstant(day: string, hhmmValue: string, tz = DEFAULT_TZ) {

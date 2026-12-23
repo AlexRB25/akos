@@ -1,5 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
-import { Button, C, Empty, Loading, Screen, supabase, useSession, type ProCard } from "@akos/shared";
+import { Button, C, Empty, Loading, Screen, supabase, t, useSession, type ProCard } from "@akos/shared";
 import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useState } from "react";
 import { Pressable } from "react-native";
@@ -33,14 +33,14 @@ export default function Favorites() {
   if (!session)
     return (
       <Screen>
-        <Empty title="Guarda a tus profesionales">Entra y toca el corazón en un perfil para tenerlo a la mano.</Empty>
-        <Button title="Entrar" onPress={() => router.push("/entrar")} />
+        <Empty title={t("Guarda a tus profesionales")}>{t("Entra y toca el corazón en un perfil para tenerlo a la mano.")}</Empty>
+        <Button title={t("Entrar")} onPress={() => router.push("/entrar")} />
       </Screen>
     );
   if (!rows) return <Loading />;
   return (
     <Screen>
-      {rows.length === 0 && <Empty title="Aún no tienes favoritos">Toca el corazón en el perfil de un profesional.</Empty>}
+      {rows.length === 0 && <Empty title={t("Aún no tienes favoritos")}>{t("Toca el corazón en el perfil de un profesional.")}</Empty>}
       {rows.map((p) => (
         <ProRow
           key={p.id}
@@ -49,7 +49,7 @@ export default function Favorites() {
           right={
             <Pressable
               hitSlop={10}
-              accessibilityLabel="Quitar de favoritos"
+              accessibilityLabel={t("Quitar de favoritos")}
               onPress={async () => {
                 await supabase().from("favorites").delete().eq("user_id", session.user.id).eq("pro_id", p.id);
                 setRows(rows.filter((row) => row.id !== p.id));

@@ -1,5 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
-import { C, categoryIcon, childrenOf, Field, Muted, parentsOf, Sheet, styles, supabase, useCategories, type Category } from "@akos/shared";
+import { C, categoryIcon, childrenOf, Field, localName, Muted, parentsOf, Sheet, styles, supabase, t, useCategories, type Category } from "@akos/shared";
 import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
 
@@ -26,7 +26,7 @@ export const EMPTY_PROFESSION: Profession = {
   noSpecialty: false,
 };
 
-/** Lo que ven los clientes bajo el nombre: «Abogados · Familiar» o lo escrito a mano. */
+/** Lo que ven los clientes bajo el nombre: «Abogados · Familiar» o lo escrito a mano (en español: se guarda en la base). */
 export function professionHeadline(all: Category[], p: Profession) {
   if (p.newCategory) return p.newCategory.name.trim();
   const category = all.find((c) => c.id === p.categoryId);
@@ -38,14 +38,14 @@ export function professionHeadline(all: Category[], p: Profession) {
 /** Mensaje si falta algo, o "" si está completa. */
 export function professionError(all: Category[], p: Profession) {
   if (p.newCategory) {
-    if (p.newCategory.name.trim().length < 2) return "Escribe el nombre de tu profesión.";
-    if (p.newCategory.note.trim().length < 5) return "Cuéntanos en pocas palabras qué haces.";
+    if (p.newCategory.name.trim().length < 2) return t("Escribe el nombre de tu profesión.");
+    if (p.newCategory.note.trim().length < 5) return t("Cuéntanos en pocas palabras qué haces.");
     return "";
   }
-  if (!p.categoryId) return "Elige tu profesión.";
+  if (!p.categoryId) return t("Elige tu profesión.");
   const subs = childrenOf(all, p.categoryId);
   if (subs.length && !p.specialtyId && !p.noSpecialty && !(p.newSpecialty && p.newSpecialty.trim().length >= 2))
-    return "Elige tu especialidad, escríbela si no aparece o marca «Mi profesión no tiene especialidad».";
+    return t("Elige tu especialidad, escríbela si no aparece o marca «Mi profesión no tiene especialidad».");
   return "";
 }
 
@@ -143,18 +143,24 @@ export function ProfessionPicker({ value, onChange }: { value: Profession; onCha
   const subs = category ? childrenOf(categories, category.id) : [];
   const specialty = categories.find((c) => c.id === value.specialtyId) ?? null;
 
-  const categoryText = value.newCategory ? "No encuentro mi profesión" : (category?.name ?? "");
-  const specialtyText = specialty?.name ?? (value.newSpecialty !== null ? "No encuentro mi especialidad" : value.noSpecialty ? "Mi profesión no tiene especialidad" : "");
+  const categoryText = value.newCategory ? t("No encuentro mi profesión") : localName(category);
+  const specialtyText = specialty
+    ? localName(specialty)
+    : value.newSpecialty !== null
+      ? t("No encuentro mi especialidad")
+      : value.noSpecialty
+        ? t("Mi profesión no tiene especialidad")
+        : "";
 
   return (
     <View style={{ gap: 10 }}>
-      <SelectBox label="Tu profesión" value={categoryText} placeholder={categories.length ? "Elige tu profesión" : "Cargando…"} onPress={() => setSheet("categoria")} />
+      <SelectBox label={t("Tu profesión")} value={categoryText} placeholder={categories.length ? t("Elige tu profesión") : t("Cargando…")} onPress={() => setSheet("categoria")} />
 
       {value.newCategory && (
         <>
           <Field
-            label="¿Cuál es tu profesión?"
-            placeholder="Ej.: Reparación de celulares"
+            label={t("¿Cuál es tu profesión?")}
+            placeholder={t("Ej.: Reparación de celulares")}
             value={value.newCategory.name}
             onChangeText={(name) =>
               onChange({
@@ -164,8 +170,8 @@ export function ProfessionPicker({ value, onChange }: { value: Profession; onCha
             }
           />
           <Field
-            label="¿Qué haces? (para ubicarte bien)"
-            placeholder="Ej.: Reparación de celulares — arreglo pantallas y baterías de celulares y tablets"
+            label={t("¿Qué haces? (para ubicarte bien)")}
+            placeholder={t("Ej.: Reparación de celulares — arreglo pantallas y baterías de celulares y tablets")}
             multiline
             value={value.newCategory.note}
             onChangeText={(note) =>
@@ -175,32 +181,32 @@ export function ProfessionPicker({ value, onChange }: { value: Profession; onCha
               })
             }
           />
-          <Muted>La revisamos y la agregamos a Akos. Te avisamos cuando ya aparezcas en ella.</Muted>
+          <Muted>{t("La revisamos y la agregamos a Akos. Te avisamos cuando ya aparezcas en ella.")}</Muted>
         </>
       )}
 
       {category && subs.length > 0 && (
-        <SelectBox label="Tu especialidad" value={specialtyText} placeholder={`Ej.: ${subs[0].name}`} onPress={() => setSheet("especialidad")} />
+        <SelectBox label={t("Tu especialidad")} value={specialtyText} placeholder={t("Ej.: {ejemplo}", { ejemplo: localName(subs[0]) })} onPress={() => setSheet("especialidad")} />
       )}
       {category && value.newSpecialty !== null && (
         <>
           <Field
-            label="¿Cuál es tu especialidad?"
-            placeholder={`Ej.: ${category.name} — Agrario`}
+            label={t("¿Cuál es tu especialidad?")}
+            placeholder={t("Ej.: {categoria} — Agrario", { categoria: localName(category) })}
             value={value.newSpecialty}
             onChangeText={(newSpecialty) => onChange({ ...value, newSpecialty })}
           />
-          <Muted>La revisamos y la agregamos. Mientras, apareces en {category.name}.</Muted>
+          <Muted>{t("La revisamos y la agregamos. Mientras, apareces en {categoria}.", { categoria: localName(category) })}</Muted>
         </>
       )}
 
-      <Sheet visible={sheet === "categoria"} title="Tu profesión" onClose={() => setSheet(null)}>
+      <Sheet visible={sheet === "categoria"} title={t("Tu profesión")} onClose={() => setSheet(null)}>
         <View>
           {parents.map((p) => (
             <Option
               key={p.id}
               icon={categoryIcon(p.icon)}
-              label={p.name}
+              label={localName(p)}
               on={p.id === value.categoryId && !value.newCategory}
               onPress={() => {
                 onChange({ ...EMPTY_PROFESSION, categoryId: p.id });
@@ -210,8 +216,8 @@ export function ProfessionPicker({ value, onChange }: { value: Profession; onCha
           ))}
           <Option
             icon="help-circle-outline"
-            label="No encuentro mi profesión"
-            hint="Escríbela y la agregamos"
+            label={t("No encuentro mi profesión")}
+            hint={t("Escríbela y la agregamos")}
             on={!!value.newCategory}
             onPress={() => {
               onChange({
@@ -224,12 +230,12 @@ export function ProfessionPicker({ value, onChange }: { value: Profession; onCha
         </View>
       </Sheet>
 
-      <Sheet visible={sheet === "especialidad"} title={category ? `Especialidad en ${category.name}` : "Especialidad"} onClose={() => setSheet(null)}>
+      <Sheet visible={sheet === "especialidad"} title={category ? t("Especialidad en {categoria}", { categoria: localName(category) }) : t("Especialidad")} onClose={() => setSheet(null)}>
         <View>
           {subs.map((s) => (
             <Option
               key={s.id}
-              label={s.name}
+              label={localName(s)}
               on={s.id === value.specialtyId}
               onPress={() => {
                 onChange({
@@ -244,8 +250,8 @@ export function ProfessionPicker({ value, onChange }: { value: Profession; onCha
           ))}
           <Option
             icon="help-circle-outline"
-            label="No encuentro mi especialidad"
-            hint="Escríbela y la agregamos"
+            label={t("No encuentro mi especialidad")}
+            hint={t("Escríbela y la agregamos")}
             on={value.newSpecialty !== null}
             onPress={() => {
               onChange({
@@ -259,8 +265,8 @@ export function ProfessionPicker({ value, onChange }: { value: Profession; onCha
           />
           <Option
             icon="remove-circle-outline"
-            label="Mi profesión no tiene especialidad"
-            hint={category ? `Apareces en ${category.name} en general` : undefined}
+            label={t("Mi profesión no tiene especialidad")}
+            hint={category ? t("Apareces en {categoria} en general", { categoria: localName(category) }) : undefined}
             on={value.noSpecialty}
             onPress={() => {
               onChange({

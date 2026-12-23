@@ -4,6 +4,8 @@ import { useRouter } from "expo-router";
 import { useEffect, useState, type ReactNode } from "react";
 import { Alert, Pressable, Switch, Text, View } from "react-native";
 
+import { t } from "./i18n";
+import { LanguageCard } from "./language";
 import { dateShort, time } from "./format";
 import { appFor } from "./location";
 import { unregisterPush } from "./push";
@@ -22,16 +24,16 @@ export function SignInScreen({ intro }: { intro: string }) {
 
   return (
     <Screen>
-      <H1>Bienvenido a Akos</H1>
+      <H1>{t("Bienvenido a Akos")}</H1>
       <Muted>{intro}</Muted>
-      {!supabaseConfigured() && <ErrorText>Falta configurar Supabase en el archivo .env.</ErrorText>}
+      {!supabaseConfigured() && <ErrorText>{t("Falta configurar Supabase en el archivo .env.")}</ErrorText>}
       <Card>
-        <Field label="Correo" autoCapitalize="none" keyboardType="email-address" autoComplete="email" value={email} onChangeText={setEmail} />
-        <Field label="Contraseña" secureTextEntry autoComplete="password" value={password} onChangeText={setPassword} />
+        <Field label={t("Correo")} autoCapitalize="none" keyboardType="email-address" autoComplete="email" value={email} onChangeText={setEmail} />
+        <Field label={t("Contraseña")} secureTextEntry autoComplete="password" value={password} onChangeText={setPassword} />
         <ErrorText>{error}</ErrorText>
         {info ? <Text style={{ color: C.money }}>{info}</Text> : null}
         <Button
-          title="Entrar"
+          title={t("Entrar")}
           onPress={async () => {
             setError("");
             const { error } = await supabase().auth.signInWithPassword({ email: email.trim(), password });
@@ -41,19 +43,19 @@ export function SignInScreen({ intro }: { intro: string }) {
           }}
         />
         <Button
-          title="Olvidé mi contraseña"
+          title={t("Olvidé mi contraseña")}
           variant="outline"
           small
           onPress={async () => {
-            if (!email.trim()) return setError("Escribe tu correo primero.");
+            if (!email.trim()) return setError(t("Escribe tu correo primero."));
             const { error } = await supabase().auth.resetPasswordForEmail(email.trim(), { redirectTo: `${siteUrl()}/nueva-contrasena` });
             if (error) setError(authErrorMessage(error));
-            else setInfo("Te enviamos un enlace para cambiar tu contraseña.");
+            else setInfo(t("Te enviamos un enlace para cambiar tu contraseña."));
           }}
         />
       </Card>
       <Pressable onPress={() => router.replace("/registro")}>
-        <Text style={{ textAlign: "center", color: C.brand, fontWeight: "600", padding: 8 }}>¿No tienes cuenta? Crear cuenta</Text>
+        <Text style={{ textAlign: "center", color: C.brand, fontWeight: "600", padding: 8 }}>{t("¿No tienes cuenta? Crear cuenta")}</Text>
       </Pressable>
     </Screen>
   );
@@ -71,43 +73,43 @@ export function SignUpScreen({ intro }: { intro: string }) {
     return (
       <Screen>
         <Card>
-          <H1>Revisa tu correo</H1>
-          <Muted>Te enviamos un enlace a {form.email} para confirmar tu cuenta. Después vuelve y entra.</Muted>
-          <Button title="Ir a entrar" onPress={() => router.replace("/entrar")} />
+          <H1>{t("Revisa tu correo")}</H1>
+          <Muted>{t("Te enviamos un enlace a {correo} para confirmar tu cuenta. Después vuelve y entra.", { correo: form.email })}</Muted>
+          <Button title={t("Ir a entrar")} onPress={() => router.replace("/entrar")} />
         </Card>
       </Screen>
     );
 
   return (
     <Screen>
-      <H1>Crear cuenta</H1>
+      <H1>{t("Crear cuenta")}</H1>
       <Muted>{intro}</Muted>
       <Card>
-        <Field label="Nombre" autoComplete="name" value={form.full_name} onChangeText={(full_name) => setForm({ ...form, full_name })} />
-        <Field label="Teléfono" keyboardType="phone-pad" value={form.phone} onChangeText={(phone) => setForm({ ...form, phone })} />
-        <Field label="Correo" autoCapitalize="none" keyboardType="email-address" value={form.email} onChangeText={(email) => setForm({ ...form, email })} />
-        <Field label="Contraseña" secureTextEntry value={form.password} onChangeText={(password) => setForm({ ...form, password })} />
+        <Field label={t("Nombre")} autoComplete="name" value={form.full_name} onChangeText={(full_name) => setForm({ ...form, full_name })} />
+        <Field label={t("Teléfono")} keyboardType="phone-pad" value={form.phone} onChangeText={(phone) => setForm({ ...form, phone })} />
+        <Field label={t("Correo")} autoCapitalize="none" keyboardType="email-address" value={form.email} onChangeText={(email) => setForm({ ...form, email })} />
+        <Field label={t("Contraseña")} secureTextEntry value={form.password} onChangeText={(password) => setForm({ ...form, password })} />
         <Row>
           <Switch value={terms} onValueChange={setTerms} trackColor={{ true: C.brand }} />
           <Text style={{ flex: 1, color: C.muted, fontSize: 13 }}>
-            Acepto los{" "}
+            {t("Acepto los")}{" "}
             <Text style={{ color: C.brand }} onPress={() => void WebBrowser.openBrowserAsync(`${webUrl()}/terminos`)}>
-              términos
+              {t("términos")}
             </Text>{" "}
-            y el{" "}
+            {t("y el")}{" "}
             <Text style={{ color: C.brand }} onPress={() => void WebBrowser.openBrowserAsync(`${webUrl()}/privacidad`)}>
-              aviso de privacidad
+              {t("aviso de privacidad")}
             </Text>
             .
           </Text>
         </Row>
         <ErrorText>{error}</ErrorText>
         <Button
-          title="Crear cuenta"
+          title={t("Crear cuenta")}
           onPress={async () => {
             setError("");
-            if (!terms) return setError("Acepta los términos para continuar.");
-            if (form.password.length < 8) return setError("La contraseña debe tener al menos 8 caracteres.");
+            if (!terms) return setError(t("Acepta los términos para continuar."));
+            if (form.password.length < 8) return setError(t("La contraseña debe tener al menos 8 caracteres."));
             const { data, error } = await supabase().auth.signUp({
               email: form.email.trim(),
               password: form.password,
@@ -120,7 +122,7 @@ export function SignUpScreen({ intro }: { intro: string }) {
         />
       </Card>
       <Pressable onPress={() => router.replace("/entrar")}>
-        <Text style={{ textAlign: "center", color: C.brand, fontWeight: "600", padding: 8 }}>¿Ya tienes cuenta? Entrar</Text>
+        <Text style={{ textAlign: "center", color: C.brand, fontWeight: "600", padding: 8 }}>{t("¿Ya tienes cuenta? Entrar")}</Text>
       </Pressable>
     </Screen>
   );
@@ -149,7 +151,7 @@ export function NotificationsScreen({ onOpen }: { onOpen?: (url: string) => void
   if (!rows) return <Loading />;
   return (
     <Screen>
-      {rows.length === 0 && <Empty title="No tienes notificaciones" />}
+      {rows.length === 0 && <Empty title={t("No tienes notificaciones")} />}
       {rows.map((row) => (
         <Pressable key={row.id} disabled={!onOpen || !row.data.url} onPress={() => row.data.url && onOpen?.(row.data.url)}>
           <Card style={row.read_at ? undefined : { borderColor: C.brand }}>
@@ -177,12 +179,13 @@ export function ProfileScreen({ signedOut, children }: { signedOut: string; chil
     return (
       <Screen>
         <Card>
-          <H2>Tu cuenta</H2>
+          <H2>{t("Tu cuenta")}</H2>
           <Muted>{signedOut}</Muted>
-          <Button title="Entrar" onPress={() => router.push("/entrar")} />
-          <Button title="Crear cuenta" variant="outline" onPress={() => router.push("/registro")} />
+          <Button title={t("Entrar")} onPress={() => router.push("/entrar")} />
+          <Button title={t("Crear cuenta")} variant="outline" onPress={() => router.push("/registro")} />
         </Card>
         {children}
+        <LanguageCard />
       </Screen>
     );
   return (
@@ -214,7 +217,7 @@ function ProfileForm({ profile, children }: { profile: Profile; children?: React
       <Card>
         <Row>
           <Pressable
-            accessibilityLabel="Cambiar foto"
+            accessibilityLabel={t("Cambiar foto")}
             onPress={async () => {
               const picked = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], quality: 0.7, allowsEditing: true, aspect: [1, 1] });
               if (picked.canceled) return;
@@ -227,32 +230,33 @@ function ProfileForm({ profile, children }: { profile: Profile; children?: React
             <Avatar path={profile.avatar_path} name={profile.full_name} size={64} />
           </Pressable>
           <View style={{ flex: 1 }}>
-            <Text style={{ fontWeight: "700", color: C.text }}>{profile.full_name || "Sin nombre"}</Text>
+            <Text style={{ fontWeight: "700", color: C.text }}>{profile.full_name || t("Sin nombre")}</Text>
             <Muted>{profile.email}</Muted>
           </View>
         </Row>
-        <Field label="Nombre" value={form.full_name} onChangeText={(full_name) => setForm({ ...form, full_name })} />
-        <Field label="Teléfono" keyboardType="phone-pad" value={form.phone} onChangeText={(phone) => setForm({ ...form, phone })} />
+        <Field label={t("Nombre")} value={form.full_name} onChangeText={(full_name) => setForm({ ...form, full_name })} />
+        <Field label={t("Teléfono")} keyboardType="phone-pad" value={form.phone} onChangeText={(phone) => setForm({ ...form, phone })} />
         <ErrorText>{error}</ErrorText>
         <Button
-          title="Guardar"
+          title={t("Guardar")}
           onPress={async () => {
-            if (await save({ full_name: form.full_name.trim(), phone: form.phone.trim() })) Alert.alert("Listo", "Datos guardados.");
+            if (await save({ full_name: form.full_name.trim(), phone: form.phone.trim() })) Alert.alert(t("Listo"), t("Datos guardados."));
           }}
         />
       </Card>
-      <Button title="Notificaciones" variant="outline" icon="notifications-outline" onPress={() => router.push("/notificaciones")} />
+      <Button title={t("Notificaciones")} variant="outline" icon="notifications-outline" onPress={() => router.push("/notificaciones")} />
       {children}
+      <LanguageCard />
       <Row style={{ justifyContent: "center", gap: 16 }}>
         <Text style={{ color: C.muted }} onPress={() => void WebBrowser.openBrowserAsync(`${webUrl()}/terminos`)}>
-          Términos
+          {t("Términos")}
         </Text>
         <Text style={{ color: C.muted }} onPress={() => void WebBrowser.openBrowserAsync(`${webUrl()}/privacidad`)}>
-          Privacidad
+          {t("Privacidad")}
         </Text>
       </Row>
       <Button
-        title="Salir"
+        title={t("Salir")}
         variant="outline"
         icon="log-out-outline"
         onPress={async () => {
@@ -262,13 +266,13 @@ function ProfileForm({ profile, children }: { profile: Profile; children?: React
         }}
       />
       <Button
-        title="Borrar mi cuenta"
+        title={t("Borrar mi cuenta")}
         variant="danger"
         onPress={() =>
-          Alert.alert("Borrar cuenta", "Se borran tu perfil, tus citas y, si eres profesional, tu perfil profesional. No se puede deshacer.", [
-            { text: "Cancelar" },
+          Alert.alert(t("Borrar cuenta"), t("Se borran tu perfil, tus citas y, si eres profesional, tu perfil profesional. No se puede deshacer."), [
+            { text: t("Cancelar") },
             {
-              text: "Borrar",
+              text: t("Borrar"),
               style: "destructive",
               onPress: async () => {
                 try {
@@ -276,7 +280,7 @@ function ProfileForm({ profile, children }: { profile: Profile; children?: React
                   await supabase().auth.signOut();
                   router.replace("/");
                 } catch (caught) {
-                  Alert.alert("No se pudo borrar", caught instanceof Error ? caught.message : String(caught));
+                  Alert.alert(t("No se pudo borrar"), caught instanceof Error ? caught.message : String(caught));
                 }
               },
             },

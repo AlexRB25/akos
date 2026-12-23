@@ -22,6 +22,7 @@ import {
   Row,
   Screen,
   supabase,
+  t,
   time,
   useSession,
   type Mode,
@@ -90,7 +91,7 @@ export default function Book() {
   }, [setup, serviceId, mode, day, key]);
 
   if (setup === undefined) return <Loading />;
-  if (setup === null) return <Empty title="Este profesional ya no está disponible." />;
+  if (setup === null) return <Empty title={t("Este profesional ya no está disponible.")} />;
   const { pro } = setup;
   const outOfZone = mode === "domicilio" && place ? km(place, pro) > Number(pro.home_radius_km) : false;
   const addressReady = mode !== "domicilio" || (place !== null && address.trim().length >= 5 && !outOfZone);
@@ -98,17 +99,17 @@ export default function Book() {
   return (
     <Screen>
       <Text style={{ color: C.muted }}>
-        Con <Text style={{ fontWeight: "700", color: C.text }}>{pro.name}</Text>
+        {t("Con")} <Text style={{ fontWeight: "700", color: C.text }}>{pro.name}</Text>
       </Text>
       {pro.listed === false && (
         <Card style={{ borderColor: C.gold, backgroundColor: C.goldSoft }}>
-          <Text style={{ color: C.gold, fontWeight: "700" }}>Este profesional no recibe citas por ahora</Text>
-          <Muted>Puedes contactarle por teléfono o WhatsApp desde su perfil.</Muted>
+          <Text style={{ color: C.gold, fontWeight: "700" }}>{t("Este profesional no recibe citas por ahora")}</Text>
+          <Muted>{t("Puedes contactarle por teléfono o WhatsApp desde su perfil.")}</Muted>
         </Card>
       )}
 
-      <H2>1. Servicio</H2>
-      {setup.services.length === 0 && <Muted>Este profesional todavía no publica servicios.</Muted>}
+      <H2>{t("1. Servicio")}</H2>
+      {setup.services.length === 0 && <Muted>{t("Este profesional todavía no publica servicios.")}</Muted>}
       {setup.services.map((s) => {
         const on = s.id === serviceId;
         return (
@@ -128,44 +129,44 @@ export default function Book() {
 
       {service && (
         <>
-          <H2>2. ¿Cómo?</H2>
+          <H2>{t("2. ¿Cómo?")}</H2>
           <Row style={{ flexWrap: "wrap" }}>
             {modes.map((m) => (
-              <Chip key={m} label={`${MODE_ICON[m]} ${MODE_LABEL[m]}`} on={mode === m} onPress={() => setMode(m)} />
+              <Chip key={m} label={`${MODE_ICON[m]} ${t(MODE_LABEL[m])}`} on={mode === m} onPress={() => setMode(m)} />
             ))}
           </Row>
-          {mode === "local" && <Muted>📍 {pro.show_exact_location ? [pro.address, pro.city].filter(Boolean).join(", ") : `${pro.city} (te comparte la dirección al confirmar)`}</Muted>}
-          {mode === "en_linea" && <Muted>El profesional te enviará el enlace de la videollamada al confirmar.</Muted>}
+          {mode === "local" && <Muted>📍 {pro.show_exact_location ? [pro.address, pro.city].filter(Boolean).join(", ") : t("{ciudad} (te comparte la dirección al confirmar)", { ciudad: pro.city })}</Muted>}
+          {mode === "en_linea" && <Muted>{t("El profesional te enviará el enlace de la videollamada al confirmar.")}</Muted>}
           {mode === "domicilio" && (
             <Card>
-              <Muted>Cubre hasta {Number(pro.home_radius_km)} km. ¿Dónde quieres el servicio?</Muted>
+              <Muted>{t("Cubre hasta {km} km. ¿Dónde quieres el servicio?", { km: Number(pro.home_radius_km) })}</Muted>
               <MapPicker
                 value={place}
                 onChange={(next) => {
                   setPlace(next);
-                  if (!address && next.label !== "Mi ubicación") setAddress(next.label);
+                  if (!address && next.label !== t("Mi ubicación")) setAddress(next.label);
                 }}
-                placeholder="Busca tu calle y colonia"
+                placeholder={t("Busca tu calle y colonia")}
               />
-              <Field label="Dirección completa (número, interior, referencias)" value={address} onChangeText={setAddress} />
-              {outOfZone && <ErrorText>Esa dirección está fuera de la zona que cubre este profesional.</ErrorText>}
+              <Field label={t("Dirección completa (número, interior, referencias)")} value={address} onChangeText={setAddress} />
+              {outOfZone && <ErrorText>{t("Esa dirección está fuera de la zona que cubre este profesional.")}</ErrorText>}
             </Card>
           )}
 
-          <H2>3. Día y hora</H2>
+          <H2>{t("3. Día y hora")}</H2>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
             {days.map((d) => (
               <Chip key={d} label={dayLabel(d)} on={d === day} onPress={() => setDay(d)} />
             ))}
           </ScrollView>
           {slots === null ? (
-            <Muted>Buscando horarios libres…</Muted>
+            <Muted>{t("Buscando horarios libres…")}</Muted>
           ) : slots.length === 0 ? (
-            <Muted>No hay horarios libres ese día. Prueba otro.</Muted>
+            <Muted>{t("No hay horarios libres ese día. Prueba otro.")}</Muted>
           ) : (
             <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-              {slots.map((t) => (
-                <Chip key={t} label={time(t, tz)} on={t === slot} onPress={() => setChosen({ key, value: t })} />
+              {slots.map((s) => (
+                <Chip key={s} label={time(s, tz)} on={s === slot} onPress={() => setChosen({ key, value: s })} />
               ))}
             </View>
           )}
@@ -173,7 +174,7 @@ export default function Book() {
       )}
 
       <Card>
-        <H2>Resumen</H2>
+        <H2>{t("Resumen")}</H2>
         {service ? (
           <>
             <Row style={{ justifyContent: "space-between" }}>
@@ -182,17 +183,17 @@ export default function Book() {
             </Row>
             <Muted>
               {minutes(service.duration_min)}
-              {mode ? ` · ${MODE_LABEL[mode]}` : ""}
+              {mode ? ` · ${t(MODE_LABEL[mode])}` : ""}
             </Muted>
           </>
         ) : (
-          <Muted>Elige un servicio.</Muted>
+          <Muted>{t("Elige un servicio.")}</Muted>
         )}
         {slot ? <Text style={{ fontWeight: "600", color: C.text, textTransform: "capitalize" }}>{`${dateLong(slot, tz)} · ${time(slot, tz)}`}</Text> : null}
-        <Field placeholder="Notas para el profesional (opcional)" multiline value={notes} onChangeText={setNotes} />
+        <Field placeholder={t("Notas para el profesional (opcional)")} multiline value={notes} onChangeText={setNotes} />
         <ErrorText>{error}</ErrorText>
         <Button
-          title={session ? (pro.auto_accept ? "Confirmar cita" : "Enviar solicitud") : "Entrar para agendar"}
+          title={session ? (pro.auto_accept ? t("Confirmar cita") : t("Enviar solicitud")) : t("Entrar para agendar")}
           disabled={!slot || !addressReady}
           onPress={async () => {
             if (!session) return router.push("/entrar");
@@ -217,10 +218,10 @@ export default function Book() {
             router.navigate({ pathname: "/citas", params: { nueva: "1" } });
           }}
         />
-        {mode === "domicilio" && !addressReady && <Muted>Escribe la dirección donde quieres el servicio.</Muted>}
+        {mode === "domicilio" && !addressReady && <Muted>{t("Escribe la dirección donde quieres el servicio.")}</Muted>}
         <Muted>
-          {pro.auto_accept ? "" : "El profesional tiene hasta 24 horas (o hasta la hora de la cita) para aceptar. "}El pago se hace directo con el
-          profesional. Puedes cancelar desde «Mis citas».
+          {pro.auto_accept ? "" : `${t("El profesional tiene hasta 24 horas (o hasta la hora de la cita) para aceptar.")} `}
+          {t("El pago se hace directo con el profesional. Puedes cancelar desde «Mis citas».")}
         </Muted>
       </Card>
     </Screen>

@@ -4,6 +4,7 @@ import * as Notifications from "expo-notifications";
 import { useEffect } from "react";
 import { Platform } from "react-native";
 
+import { t } from "./i18n";
 import { appKind, supabase } from "./supabase";
 
 // Los avisos también salen como banner con la app abierta.
@@ -20,7 +21,7 @@ const projectId = () => Constants.expoConfig?.extra?.eas?.projectId ?? Constants
 export async function registerForPush(userId: string) {
   if (!Device.isDevice) return;
   if (Platform.OS === "android") {
-    await Notifications.setNotificationChannelAsync("default", { name: "Avisos", importance: Notifications.AndroidImportance.HIGH });
+    await Notifications.setNotificationChannelAsync("default", { name: t("Avisos"), importance: Notifications.AndroidImportance.HIGH });
   }
   let { status } = await Notifications.getPermissionsAsync();
   if (status !== "granted") status = (await Notifications.requestPermissionsAsync()).status;

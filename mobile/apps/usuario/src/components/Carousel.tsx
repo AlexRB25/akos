@@ -1,7 +1,7 @@
-import { C, distance, mediaUrl, supabase, type CarouselItem, type NearbyPromo } from "@akos/shared";
+import { C, distance, mediaUrl, supabase, t, type CarouselItem, type NearbyPromo } from "@akos/shared";
 import { Image } from "expo-image";
 import { useRouter } from "expo-router";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { FlatList, Linking, Pressable, Text, useWindowDimensions, View, type ViewToken } from "react-native";
 
 const KIND_LABEL: Record<CarouselItem["kind"], string> = { oferta: "Oferta", descuento: "Descuento", noticia: "Noticia", anuncio: "Anuncio" };
@@ -64,10 +64,11 @@ export function Carousel({ lat, lng }: { lat: number | undefined; lng: number | 
     return () => clearInterval(timer);
   }, [items.length]);
 
-  const onViewable = useRef(({ viewableItems }: { viewableItems: ViewToken[] }) => {
+  // FlatList no deja cambiar onViewableItemsChanged después de montarse: función estable.
+  const onViewable = useCallback(({ viewableItems }: { viewableItems: ViewToken[] }) => {
     const first = viewableItems[0]?.index;
     if (first != null) setIndex(first);
-  }).current;
+  }, []);
 
   if (items.length === 0) return null;
 
@@ -97,7 +98,7 @@ export function Carousel({ lat, lng }: { lat: number | undefined; lng: number | 
             <Image source={{ uri: mediaUrl(item.image_path) ?? undefined }} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} contentFit="cover" />
             <View style={{ position: "absolute", left: 0, right: 0, bottom: 0, padding: 12, backgroundColor: "rgba(0,0,0,0.45)" }}>
               <Text style={{ color: "#fff", fontSize: 11, fontWeight: "700", opacity: 0.85 }}>
-                {KIND_LABEL[item.kind]}
+                {t(KIND_LABEL[item.kind])}
                 {item.pro_name ? ` · ${item.pro_name}` : ""}
                 {item.distance_km != null && item.source === "promo" ? ` · ${distance(item.distance_km)}` : ""}
               </Text>

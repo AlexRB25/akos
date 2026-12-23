@@ -20,6 +20,7 @@ import {
   Sheet,
   styles,
   supabase,
+  t,
   todayMx,
   uploadMedia,
   useAppSettings,
@@ -33,6 +34,7 @@ import { useRouter } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { Alert, Text, View } from "react-native";
 
+// Etiquetas en español; se traducen al pintarlas.
 const STATUS: Record<Promo["status"], { label: string; tone: "gold" | "ok" | "bad" }> = {
   pendiente: { label: "En revisión", tone: "gold" },
   aprobada: { label: "Publicada", tone: "ok" },
@@ -76,54 +78,65 @@ export default function Promos() {
 
   return (
     <Screen>
-      <Muted>Banners que ven los usuarios que están cerca de ti.{settings.promo_review ? " Los revisamos antes de publicarlos." : ""}</Muted>
+      <Muted>
+        {settings.promo_review
+          ? t("Banners que ven los usuarios que están cerca de ti. Los revisamos antes de publicarlos.")
+          : t("Banners que ven los usuarios que están cerca de ti.")}
+      </Muted>
       {limit === 0 ? (
         <Card style={{ borderColor: C.gold }}>
-          <Text style={{ color: C.text }}>Tu plan no incluye promociones. Mejora tu plan para publicarlas.</Text>
-          <Button title="Ver planes" icon="rocket-outline" onPress={() => router.push("/plan")} />
+          <Text style={{ color: C.text }}>{t("Tu plan no incluye promociones. Mejora tu plan para publicarlas.")}</Text>
+          <Button title={t("Ver planes")} icon="rocket-outline" onPress={() => router.push("/plan")} />
         </Card>
       ) : (
         <>
-          <Muted>{limit === null ? `Tienes ${active} promociones activas (sin límite).` : `Tienes ${active} de ${limit} promociones activas que permite tu plan.`}</Muted>
+          <Muted>
+            {limit === null
+              ? active === 1
+                ? t("Tienes 1 promoción activa (sin límite).")
+                : t("Tienes {n} promociones activas (sin límite).", { n: active })
+              : t("Tienes {n} de {limite} promociones activas que permite tu plan.", { n: active, limite: limit })}
+          </Muted>
           {full ? (
-            <Button title="Llegaste al límite · Ver planes" variant="outline" icon="rocket-outline" onPress={() => router.push("/plan")} />
+            <Button title={t("Llegaste al límite · Ver planes")} variant="outline" icon="rocket-outline" onPress={() => router.push("/plan")} />
           ) : (
-            <Button title="Nueva promoción" icon="add" onPress={() => setEditing("new")} />
+            <Button title={t("Nueva promoción")} icon="add" onPress={() => setEditing("new")} />
           )}
         </>
       )}
 
       {rows.length === 0 ? (
-        <Empty title="Aún no tienes promociones">Ej.: «2x1 en instalaciones este mes» o «Primera consulta con 20 % de descuento».</Empty>
+        <Empty title={t("Aún no tienes promociones")}>{t("Ej.: «2x1 en instalaciones este mes» o «Primera consulta con 20 % de descuento».")}</Empty>
       ) : (
         rows.map((promo) => (
           <Card key={promo.id}>
             <Banner title={promo.title} body={promo.body} image={mediaUrl(promo.image_path)} name={pro.name} />
             <Row style={{ flexWrap: "wrap" }}>
-              <Pill label={STATUS[promo.status].label} tone={STATUS[promo.status].tone} />
-              {promo.paused && <Pill label="En pausa" />}
-              {promo.ends_on && promo.ends_on < todayMx() && <Pill label="Terminó" />}
+              <Pill label={t(STATUS[promo.status].label)} tone={STATUS[promo.status].tone} />
+              {promo.paused && <Pill label={t("En pausa")} />}
+              {promo.ends_on && promo.ends_on < todayMx() && <Pill label={t("Terminó")} />}
               <Pill label={`${promo.radius_km} km`} />
-              <Pill label={`${promo.clicks} clics`} />
+              <Pill label={promo.clicks === 1 ? t("1 clic") : t("{n} clics", { n: promo.clicks })} />
             </Row>
             <Muted style={{ fontSize: 12 }}>
-              Desde el {dateShort(noon(promo.starts_on))}
-              {promo.ends_on ? ` hasta el ${dateShort(noon(promo.ends_on))}` : " sin fecha de fin"}
+              {promo.ends_on
+                ? t("Desde el {inicio} hasta el {fin}", { inicio: dateShort(noon(promo.starts_on)), fin: dateShort(noon(promo.ends_on)) })
+                : t("Desde el {inicio} sin fecha de fin", { inicio: dateShort(noon(promo.starts_on)) })}
             </Muted>
             {promo.status === "rechazada" && !!promo.admin_note && <ErrorText>{promo.admin_note}</ErrorText>}
             <Row>
               <View style={{ flex: 1 }}>
-                <Button small title="Editar" icon="create-outline" variant="outline" onPress={() => setEditing(promo)} />
+                <Button small title={t("Editar")} icon="create-outline" variant="outline" onPress={() => setEditing(promo)} />
               </View>
               <View style={{ flex: 1 }}>
                 <Button
                   small
-                  title={promo.paused ? "Reanudar" : "Pausar"}
+                  title={promo.paused ? t("Reanudar") : t("Pausar")}
                   icon={promo.paused ? "play" : "pause"}
                   variant="outline"
                   onPress={async () => {
                     const { error } = await supabase().from("promos").update({ paused: !promo.paused }).eq("id", promo.id);
-                    if (error) return Alert.alert("No se pudo", dbError(error));
+                    if (error) return Alert.alert(t("No se pudo"), dbError(error));
                     await load();
                   }}
                 />
@@ -131,18 +144,18 @@ export default function Promos() {
               <View style={{ flex: 1 }}>
                 <Button
                   small
-                  title="Borrar"
+                  title={t("Borrar")}
                   icon="trash-outline"
                   variant="danger"
                   onPress={() =>
-                    Alert.alert("Borrar promoción", "¿Borrar esta promoción?", [
-                      { text: "Cancelar" },
+                    Alert.alert(t("Borrar promoción"), t("¿Borrar esta promoción?"), [
+                      { text: t("Cancelar") },
                       {
-                        text: "Borrar",
+                        text: t("Borrar"),
                         style: "destructive",
                         onPress: async () => {
                           const { error } = await supabase().from("promos").delete().eq("id", promo.id);
-                          if (error) return Alert.alert("No se pudo", dbError(error));
+                          if (error) return Alert.alert(t("No se pudo"), dbError(error));
                           await removeMedia(promo.image_path);
                           await load();
                         },
@@ -181,12 +194,12 @@ function Banner({ title, body, image, name }: { title: string; body: string; ima
       {!image && (
         <Row style={{ position: "absolute", top: 10, right: 10 }}>
           <Ionicons name="megaphone-outline" size={14} color="rgba(255,255,255,0.7)" />
-          <Text style={{ color: "rgba(255,255,255,0.7)", fontSize: 12 }}>Sube una imagen</Text>
+          <Text style={{ color: "rgba(255,255,255,0.7)", fontSize: 12 }}>{t("Sube una imagen")}</Text>
         </Row>
       )}
       <View style={{ padding: 12 }}>
         <Text style={{ color: "rgba(255,255,255,0.75)", fontSize: 11, fontWeight: "600" }}>{name}</Text>
-        <Text style={{ color: "#fff", fontSize: 18, fontWeight: "900" }}>{title || "Título de tu promoción"}</Text>
+        <Text style={{ color: "#fff", fontSize: 18, fontWeight: "900" }}>{title || t("Título de tu promoción")}</Text>
         {!!body && <Text style={{ color: "rgba(255,255,255,0.9)", fontSize: 13 }}>{body}</Text>}
       </View>
     </View>
@@ -224,15 +237,15 @@ function Editor({
     const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], quality: 0.8, allowsEditing: true, aspect: [2, 1] });
     if (result.canceled) return;
     const asset = result.assets[0];
-    if (asset.fileSize && asset.fileSize > 5 * 1024 * 1024) return setError("La imagen pesa más de 5 MB.");
+    if (asset.fileSize && asset.fileSize > 5 * 1024 * 1024) return setError(t("La imagen pesa más de 5 MB."));
     setError("");
     setPicked({ uri: asset.uri, mime: asset.mimeType ?? "image/jpeg" });
   };
 
   const save = async () => {
     setError("");
-    if (title.trim().length < 3) return setError("Escribe un título de al menos 3 letras.");
-    if (!promo && !picked) return setError("Sube una imagen para tu banner.");
+    if (title.trim().length < 3) return setError(t("Escribe un título de al menos 3 letras."));
+    if (!promo && !picked) return setError(t("Sube una imagen para tu banner."));
     setBusy(true);
     let uploaded: string | null = null;
     try {
@@ -263,33 +276,35 @@ function Editor({
   };
 
   return (
-    <Sheet visible title={promo ? "Editar promoción" : "Nueva promoción"} onClose={onClose}>
+    <Sheet visible title={promo ? t("Editar promoción") : t("Nueva promoción")} onClose={onClose}>
       <Banner title={title} body={body} image={preview} name={pro.name} />
-      <Button small title={preview ? "Cambiar imagen" : "Subir imagen"} icon="image-outline" variant="outline" onPress={pick} />
-      <Muted style={{ fontSize: 12 }}>Horizontal (2:1) se ve mejor. Hasta 5 MB.</Muted>
-      <Field label={`Título (${title.length}/60)`} maxLength={60} value={title} onChangeText={setTitle} placeholder="2x1 en instalaciones" />
-      <Field label={`Texto (${body.length}/160)`} maxLength={160} multiline value={body} onChangeText={setBody} placeholder="Solo en diciembre. Agenda tu cita en Akos." />
-      <Text style={styles.label}>Se ve a {radius} km a la redonda</Text>
+      <Button small title={preview ? t("Cambiar imagen") : t("Subir imagen")} icon="image-outline" variant="outline" onPress={pick} />
+      <Muted style={{ fontSize: 12 }}>{t("Horizontal (2:1) se ve mejor. Hasta 5 MB.")}</Muted>
+      <Field label={t("Título ({n}/60)", { n: title.length })} maxLength={60} value={title} onChangeText={setTitle} placeholder={t("2x1 en instalaciones")} />
+      <Field label={t("Texto ({n}/160)", { n: body.length })} maxLength={160} multiline value={body} onChangeText={setBody} placeholder={t("Solo en diciembre. Agenda tu cita en Akos.")} />
+      <Text style={styles.label}>{t("Se ve a {n} km a la redonda", { n: radius })}</Text>
       <Row style={{ flexWrap: "wrap" }}>
         {radii.map((r) => (
           <Chip key={r} label={`${r} km`} on={radius === r} onPress={() => setRadius(r)} />
         ))}
       </Row>
-      <Text style={styles.label}>Duración (desde el {dateShort(noon(startsOn))})</Text>
+      <Text style={styles.label}>{t("Duración (desde el {fecha})", { fecha: dateShort(noon(startsOn)) })}</Text>
       <Row style={{ flexWrap: "wrap" }}>
         {LENGTHS.map(([days, label]) => {
           const value = days === null ? null : addDays(startsOn, days);
-          return <Chip key={label} label={label} on={endsOn === value} onPress={() => setEndsOn(value)} />;
+          return <Chip key={label} label={t(label)} on={endsOn === value} onPress={() => setEndsOn(value)} />;
         })}
       </Row>
-      <Muted style={{ fontSize: 12 }}>{endsOn ? `Termina el ${dateShort(noon(endsOn))}.` : "Sin fecha de fin."}</Muted>
+      <Muted style={{ fontSize: 12 }}>{endsOn ? t("Termina el {fecha}.", { fecha: dateShort(noon(endsOn)) }) : t("Sin fecha de fin.")}</Muted>
       {review && (
         <Muted style={{ fontSize: 12 }}>
-          La revisamos antes de publicarla{promo ? "; si cambias el título, el texto o la imagen se vuelve a revisar" : ""}.
+          {promo
+            ? t("La revisamos antes de publicarla; si cambias el título, el texto o la imagen se vuelve a revisar.")
+            : t("La revisamos antes de publicarla.")}
         </Muted>
       )}
       <ErrorText>{error}</ErrorText>
-      <Button title={busy ? "Guardando…" : "Guardar"} disabled={busy} onPress={save} />
+      <Button title={busy ? t("Guardando…") : t("Guardar")} disabled={busy} onPress={save} />
     </Sheet>
   );
 }

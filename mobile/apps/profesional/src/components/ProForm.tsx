@@ -1,4 +1,4 @@
-import { C, Chip, Field, MapPicker, MODE_ICON, MODE_LABEL, MODES, Muted, Row, styles, Toggle, type Mode, type Place, type Pro } from "@akos/shared";
+import { C, Chip, Field, MapPicker, MODE_ICON, MODE_LABEL, MODES, Muted, Row, styles, t, Toggle, type Mode, type Place, type Pro } from "@akos/shared";
 import type { ReactNode } from "react";
 import { Text, View } from "react-native";
 
@@ -45,7 +45,7 @@ export function draftFrom(pro: Pro | null, fallback: { name: string; phone: stri
     years_experience: pro?.years_experience ? String(pro.years_experience) : "",
     place: pro
       ? {
-          label: [pro.address, pro.city].filter(Boolean).join(", ") || "Ubicación guardada",
+          label: [pro.address, pro.city].filter(Boolean).join(", ") || t("Ubicación guardada"),
           lat: pro.lat,
           lng: pro.lng,
         }
@@ -65,9 +65,9 @@ export function draftFrom(pro: Pro | null, fallback: { name: string; phone: stri
 
 /** Borrador → columnas de `pros`, o un mensaje si algo falta. */
 export function draftToRow(d: Draft): { row: Partial<Pro> } | { error: string } {
-  if (d.name.trim().length < 2) return { error: "Escribe tu nombre o el de tu negocio." };
-  if (!d.place) return { error: "Elige tu ubicación en el mapa." };
-  if (d.modes.length === 0) return { error: "Elige al menos una forma de atender." };
+  if (d.name.trim().length < 2) return { error: t("Escribe tu nombre o el de tu negocio.") };
+  if (!d.place) return { error: t("Elige tu ubicación en el mapa.") };
+  if (d.modes.length === 0) return { error: t("Elige al menos una forma de atender.") };
   const num = (value: string, min: number, max: number, fallback: number) => Math.min(max, Math.max(min, Number(value.replace(",", ".")) || fallback));
   return {
     row: {
@@ -105,29 +105,29 @@ type Props = { draft: Draft; set: (values: Partial<Draft>) => void };
 export function BasicFields({ draft, set, full = false, profession }: Props & { full?: boolean; profession?: ReactNode }) {
   return (
     <View style={{ gap: 10 }}>
-      <Text style={styles.label}>¿Qué eres?</Text>
+      <Text style={styles.label}>{t("¿Qué eres?")}</Text>
       <Row>
-        <Chip label="👤 Persona" on={draft.kind === "persona"} onPress={() => set({ kind: "persona" })} />
-        <Chip label="🏪 Negocio" on={draft.kind === "negocio"} onPress={() => set({ kind: "negocio" })} />
+        <Chip label={t("👤 Persona")} on={draft.kind === "persona"} onPress={() => set({ kind: "persona" })} />
+        <Chip label={t("🏪 Negocio")} on={draft.kind === "negocio"} onPress={() => set({ kind: "negocio" })} />
       </Row>
-      <Field label={draft.kind === "persona" ? "Tu nombre (como te verán)" : "Nombre del negocio"} value={draft.name} onChangeText={(name) => set({ name })} />
+      <Field label={draft.kind === "persona" ? t("Tu nombre (como te verán)") : t("Nombre del negocio")} value={draft.name} onChangeText={(name) => set({ name })} />
       {profession}
-      <Field label="Teléfono" keyboardType="phone-pad" value={draft.phone} onChangeText={(phone) => set({ phone })} />
+      <Field label={t("Teléfono")} keyboardType="phone-pad" value={draft.phone} onChangeText={(phone) => set({ phone })} />
       <Field label="WhatsApp" keyboardType="phone-pad" value={draft.whatsapp} onChangeText={(whatsapp) => set({ whatsapp })} />
       {full && (
         <>
-          <Field label="Acerca de ti o tu negocio" multiline value={draft.about} onChangeText={(about) => set({ about })} />
-          <Field label="Años de experiencia" keyboardType="number-pad" value={draft.years_experience} onChangeText={(years_experience) => set({ years_experience })} />
-          <Field label="Cédula o licencia profesional (opcional, para verificarte)" value={draft.license} onChangeText={(license) => set({ license })} />
+          <Field label={t("Acerca de ti o tu negocio")} multiline value={draft.about} onChangeText={(about) => set({ about })} />
+          <Field label={t("Años de experiencia")} keyboardType="number-pad" value={draft.years_experience} onChangeText={(years_experience) => set({ years_experience })} />
+          <Field label={t("Cédula o licencia profesional (opcional, para verificarte)")} value={draft.license} onChangeText={(license) => set({ license })} />
           <Field
-            label="Correo público"
+            label={t("Correo público")}
             autoCapitalize="none"
             keyboardType="email-address"
             value={draft.public_email}
             onChangeText={(public_email) => set({ public_email })}
           />
-          <Field label="Sitio web" autoCapitalize="none" value={draft.website} onChangeText={(website) => set({ website })} />
-          <Field label="Instagram" autoCapitalize="none" placeholder="@usuario" value={draft.instagram} onChangeText={(instagram) => set({ instagram })} />
+          <Field label={t("Sitio web")} autoCapitalize="none" value={draft.website} onChangeText={(website) => set({ website })} />
+          <Field label="Instagram" autoCapitalize="none" placeholder={t("@usuario")} value={draft.instagram} onChangeText={(instagram) => set({ instagram })} />
           <Field label="Facebook" autoCapitalize="none" value={draft.facebook} onChangeText={(facebook) => set({ facebook })} />
         </>
       )}
@@ -138,12 +138,12 @@ export function BasicFields({ draft, set, full = false, profession }: Props & { 
 export function LocationFields({ draft, set, onPlace }: Props & { onPlace: (place: Place) => void }) {
   return (
     <View style={{ gap: 10 }}>
-      <MapPicker value={draft.place} onChange={onPlace} placeholder="Calle, número, colonia, ciudad" />
-      <Field label="Dirección (la ven tus clientes si muestras tu ubicación exacta)" value={draft.address} onChangeText={(address) => set({ address })} />
-      <Field label="Ciudad" value={draft.city} onChangeText={(city) => set({ city })} />
+      <MapPicker value={draft.place} onChange={onPlace} placeholder={t("Calle, número, colonia, ciudad")} />
+      <Field label={t("Dirección (la ven tus clientes si muestras tu ubicación exacta)")} value={draft.address} onChangeText={(address) => set({ address })} />
+      <Field label={t("Ciudad")} value={draft.city} onChangeText={(city) => set({ city })} />
       <Toggle
-        label="Mostrar mi ubicación exacta"
-        hint="Apágalo si trabajas desde casa: en el mapa saldrá una zona aproximada (~1 km) y no tu dirección."
+        label={t("Mostrar mi ubicación exacta")}
+        hint={t("Apágalo si trabajas desde casa: en el mapa saldrá una zona aproximada (~1 km) y no tu dirección.")}
         value={draft.show_exact_location}
         onChange={(show_exact_location) => set({ show_exact_location })}
       />
@@ -154,14 +154,14 @@ export function LocationFields({ draft, set, onPlace }: Props & { onPlace: (plac
 export function ModeFields({ draft, set }: Props) {
   return (
     <View style={{ gap: 10 }}>
-      <Muted>¿Dónde atiendes? Puedes elegir varias.</Muted>
+      <Muted>{t("¿Dónde atiendes? Puedes elegir varias.")}</Muted>
       <Row style={{ flexWrap: "wrap" }}>
         {MODES.map((m) => {
           const on = draft.modes.includes(m);
           return (
             <Chip
               key={m}
-              label={`${MODE_ICON[m]} ${MODE_LABEL[m]}`}
+              label={`${MODE_ICON[m]} ${t(MODE_LABEL[m])}`}
               on={on}
               onPress={() =>
                 set({
@@ -175,14 +175,14 @@ export function ModeFields({ draft, set }: Props) {
       {draft.modes.includes("domicilio") && (
         <Row>
           <View style={{ flex: 1 }}>
-            <Field label="Voy hasta (km)" keyboardType="decimal-pad" value={draft.home_radius_km} onChangeText={(home_radius_km) => set({ home_radius_km })} />
+            <Field label={t("Voy hasta (km)")} keyboardType="decimal-pad" value={draft.home_radius_km} onChangeText={(home_radius_km) => set({ home_radius_km })} />
           </View>
           <View style={{ flex: 1 }}>
-            <Field label="Traslado (min)" keyboardType="number-pad" value={draft.travel_min} onChangeText={(travel_min) => set({ travel_min })} />
+            <Field label={t("Traslado (min)")} keyboardType="number-pad" value={draft.travel_min} onChangeText={(travel_min) => set({ travel_min })} />
           </View>
         </Row>
       )}
-      {draft.modes.includes("domicilio") && <Muted>El traslado se aparta en tu agenda antes y después de cada cita a domicilio.</Muted>}
+      {draft.modes.includes("domicilio") && <Muted>{t("El traslado se aparta en tu agenda antes y después de cada cita a domicilio.")}</Muted>}
     </View>
   );
 }
@@ -193,26 +193,26 @@ export function AgendaFields({ draft, set }: Props) {
   return (
     <View style={{ gap: 10 }}>
       <Toggle
-        label="Aceptar citas automáticamente"
-        hint="Si está apagado, cada cita llega como solicitud y tú la aceptas o rechazas (tienes hasta 24 h)."
+        label={t("Aceptar citas automáticamente")}
+        hint={t("Si está apagado, cada cita llega como solicitud y tú la aceptas o rechazas (tienes hasta 24 h).")}
         value={draft.auto_accept}
         onChange={(auto_accept) => set({ auto_accept })}
       />
       <Row>
         <View style={{ flex: 1 }}>
-          <Field label="Anticipación mínima (horas)" keyboardType="decimal-pad" value={draft.min_notice_min} onChangeText={(min_notice_min) => set({ min_notice_min })} />
+          <Field label={t("Anticipación mínima (horas)")} keyboardType="decimal-pad" value={draft.min_notice_min} onChangeText={(min_notice_min) => set({ min_notice_min })} />
         </View>
         <View style={{ flex: 1 }}>
-          <Field label="Agenda abierta (días)" keyboardType="number-pad" value={draft.max_days_ahead} onChangeText={(max_days_ahead) => set({ max_days_ahead })} />
+          <Field label={t("Agenda abierta (días)")} keyboardType="number-pad" value={draft.max_days_ahead} onChangeText={(max_days_ahead) => set({ max_days_ahead })} />
         </View>
       </Row>
-      <Text style={styles.label}>Ofrecer horarios cada</Text>
+      <Text style={styles.label}>{t("Ofrecer horarios cada")}</Text>
       <Row style={{ flexWrap: "wrap" }}>
         {STEPS.map((step) => (
           <Chip key={step} label={`${step} min`} on={draft.slot_step_min === step} onPress={() => set({ slot_step_min: step })} />
         ))}
       </Row>
-      <Text style={{ color: C.muted, fontSize: 12 }}>Ejemplo: cada 30 min → 9:00, 9:30, 10:00…</Text>
+      <Text style={{ color: C.muted, fontSize: 12 }}>{t("Ejemplo: cada 30 min → 9:00, 9:30, 10:00…")}</Text>
     </View>
   );
 }

@@ -93,6 +93,8 @@ export type Category = {
   requires_license: boolean;
   /** Imagen de la tarjeta en el inicio de la app (bucket media); vacía = se usa el ícono. */
   image_path?: string;
+  /** Nombre en otros idiomas para las apps: { en: "Plumbers" }. */
+  names?: Record<string, string>;
   created_at: string;
 };
 

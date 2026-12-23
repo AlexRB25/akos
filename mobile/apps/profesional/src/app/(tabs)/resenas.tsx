@@ -1,4 +1,4 @@
-import { Avatar, Button, C, Card, dateShort, dbError, Empty, ErrorText, Field, Loading, Muted, Row, Screen, Sheet, Stars, supabase, useSession, type ReviewCard } from "@akos/shared";
+import { Avatar, Button, C, Card, dateShort, dbError, Empty, ErrorText, Field, Loading, Muted, Row, Screen, Sheet, Stars, supabase, t, useSession, type ReviewCard } from "@akos/shared";
 import { useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
 import { Text, View } from "react-native";
@@ -27,9 +27,9 @@ export default function Reviews() {
     <Screen>
       <Card>
         <Stars value={pro.rating_avg} count={pro.rating_count} size={20} />
-        <Muted>Responde con amabilidad: tu respuesta la ven todos en tu perfil.</Muted>
+        <Muted>{t("Responde con amabilidad: tu respuesta la ven todos en tu perfil.")}</Muted>
       </Card>
-      {rows.length === 0 && <Empty title="Aún no tienes reseñas">Cuando termines una cita, tu cliente podrá calificarte.</Empty>}
+      {rows.length === 0 && <Empty title={t("Aún no tienes reseñas")}>{t("Cuando termines una cita, tu cliente podrá calificarte.")}</Empty>}
       {rows.map((r) => (
         <Card key={r.id}>
           <Row>
@@ -46,23 +46,23 @@ export default function Reviews() {
           {!!r.comment && <Text style={{ color: C.text }}>{r.comment}</Text>}
           {!!r.reply && (
             <View style={{ backgroundColor: C.background, borderRadius: 10, padding: 10 }}>
-              <Text style={{ fontWeight: "600", color: C.text, fontSize: 12 }}>Tu respuesta</Text>
+              <Text style={{ fontWeight: "600", color: C.text, fontSize: 12 }}>{t("Tu respuesta")}</Text>
               <Muted>{r.reply}</Muted>
             </View>
           )}
-          <Button small variant="outline" title={r.reply ? "Editar respuesta" : "Responder"} onPress={() => setReplying({ row: r, text: r.reply })} />
+          <Button small variant="outline" title={r.reply ? t("Editar respuesta") : t("Responder")} onPress={() => setReplying({ row: r, text: r.reply })} />
         </Card>
       ))}
-      <Sheet visible={replying !== null} title="Responder reseña" onClose={() => setReplying(null)}>
+      <Sheet visible={replying !== null} title={t("Responder reseña")} onClose={() => setReplying(null)}>
         {replying && (
           <>
             <Muted>
               {replying.row.client_name}: {replying.row.comment || "★".repeat(replying.row.rating)}
             </Muted>
-            <Field multiline value={replying.text} onChangeText={(text) => setReplying({ ...replying, text })} placeholder="¡Gracias por tu visita!…" />
+            <Field multiline value={replying.text} onChangeText={(text) => setReplying({ ...replying, text })} placeholder={t("¡Gracias por tu visita!…")} />
             <ErrorText>{error}</ErrorText>
             <Button
-              title="Publicar respuesta"
+              title={t("Publicar respuesta")}
               onPress={async () => {
                 setError("");
                 const { error } = await supabase().rpc("reply_review", { p_id: replying.row.id, p_reply: replying.text.trim() });

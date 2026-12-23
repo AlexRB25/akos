@@ -1,5 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
-import { Avatar, C, Card, dbError, mediaUrl, Muted, Pill, Row, Screen, Stars, supabase, Toggle, uploadMedia, useSession } from "@akos/shared";
+import { Avatar, C, Card, dbError, mediaUrl, Muted, Pill, Row, Screen, Stars, supabase, t, Toggle, uploadMedia, useSession } from "@akos/shared";
 import { Image } from "expo-image";
 import * as ImagePicker from "expo-image-picker";
 import { useRouter, type Href } from "expo-router";
@@ -65,12 +65,12 @@ export default function MyProfile() {
     if (picked.canceled) return;
     const asset = picked.assets[0];
     const { path, error } = await uploadMedia(session.user.id, asset.uri, asset.mimeType ?? "image/jpeg");
-    if (error) return Alert.alert("No se pudo subir", dbError(error));
+    if (error) return Alert.alert(t("No se pudo subir"), dbError(error));
     const { error: saveError } = await supabase()
       .from("pros")
       .update({ [field]: path })
       .eq("id", pro.id);
-    if (saveError) return Alert.alert("No se pudo guardar", dbError(saveError));
+    if (saveError) return Alert.alert(t("No se pudo guardar"), dbError(saveError));
     await reload();
   };
   const cover = mediaUrl(pro.cover_path);
@@ -121,30 +121,30 @@ export default function MyProfile() {
           {!!pro.headline && <Text style={{ color: C.text }}>{pro.headline}</Text>}
           <Row style={{ flexWrap: "wrap" }}>
             <Stars value={pro.rating_avg} count={pro.rating_count} />
-            <Pill label={pro.plan === "free" ? "Plan Gratis" : "Plan Pro"} tone={pro.plan === "free" ? "muted" : "brand"} />
-            {!pro.verified && <Pill label="Sin verificar" tone="gold" />}
+            <Pill label={pro.plan === "free" ? t("Plan Gratis") : t("Plan Pro")} tone={pro.plan === "free" ? "muted" : "brand"} />
+            {!pro.verified && <Pill label={t("Sin verificar")} tone="gold" />}
           </Row>
         </View>
         <Card>
           <Toggle
-            label={pro.active ? "Perfil visible" : "Perfil en pausa"}
-            hint={pro.active ? "Apareces en el mapa y te pueden agendar." : "No apareces en el mapa ni recibes citas nuevas."}
+            label={pro.active ? t("Perfil visible") : t("Perfil en pausa")}
+            hint={pro.active ? t("Apareces en el mapa y te pueden agendar.") : t("No apareces en el mapa ni recibes citas nuevas.")}
             value={pro.active}
             onChange={async (active) => {
               const { error } = await supabase().from("pros").update({ active }).eq("id", pro.id);
-              if (error) Alert.alert("No se pudo", dbError(error));
+              if (error) Alert.alert(t("No se pudo"), dbError(error));
               await reload();
             }}
           />
-          {pro.suspended && <Muted style={{ color: C.danger }}>Tu perfil fue suspendido por el equipo de Akos. Escríbenos para revisarlo.</Muted>}
+          {pro.suspended && <Muted style={{ color: C.danger }}>{t("Tu perfil fue suspendido por el equipo de Akos. Escríbenos para revisarlo.")}</Muted>}
         </Card>
         {LINKS.map((link) => (
           <Pressable key={link.title} onPress={() => router.push(link.href)}>
             <Card style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
               <Ionicons name={link.icon} size={22} color={C.brand} />
               <View style={{ flex: 1 }}>
-                <Text style={{ fontWeight: "700", color: C.text }}>{link.title}</Text>
-                <Muted>{link.hint}</Muted>
+                <Text style={{ fontWeight: "700", color: C.text }}>{t(link.title)}</Text>
+                <Muted>{t(link.hint)}</Muted>
               </View>
               <Ionicons name="chevron-forward" size={18} color={C.muted} />
             </Card>

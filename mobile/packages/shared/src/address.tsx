@@ -2,6 +2,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useState } from "react";
 import { ActivityIndicator, Pressable, View } from "react-native";
 import MapView, { Marker } from "react-native-maps";
+import { t } from "./i18n";
 import { mapsEnabled } from "./maps";
 
 import { currentPlace, geocode, MEXICO, placeLabel, type Place } from "./location";
@@ -11,7 +12,7 @@ import { C, ErrorText, Field, Muted, Row, styles } from "./ui";
 export function AddressPicker({
   value,
   onChange,
-  placeholder = "Calle, colonia, ciudad",
+  placeholder = t("Calle, colonia, ciudad"),
 }: {
   value: Place | null;
   onChange: (place: Place) => void;
@@ -39,10 +40,10 @@ export function AddressPicker({
         <View style={{ flex: 1 }}>
           <Field placeholder={placeholder} value={text} onChangeText={setText} returnKeyType="search" onSubmitEditing={() => void run(() => geocode(text))} />
         </View>
-        <Pressable onPress={() => void run(() => geocode(text))} style={[styles.chip, { paddingVertical: 11 }]} accessibilityLabel="Buscar dirección">
+        <Pressable onPress={() => void run(() => geocode(text))} style={[styles.chip, { paddingVertical: 11 }]} accessibilityLabel={t("Buscar dirección")}>
           <Ionicons name="search" size={18} color={C.text} />
         </Pressable>
-        <Pressable onPress={() => void run(currentPlace)} style={[styles.chip, { paddingVertical: 11 }]} accessibilityLabel="Usar mi ubicación">
+        <Pressable onPress={() => void run(currentPlace)} style={[styles.chip, { paddingVertical: 11 }]} accessibilityLabel={t("Usar mi ubicación")}>
           {busy ? <ActivityIndicator size="small" color={C.brand} /> : <Ionicons name="locate" size={18} color={C.text} />}
         </Pressable>
       </Row>
@@ -100,7 +101,7 @@ export function MapPicker({
               )}
             </MapView>
           </View>
-          <Muted>Toca el mapa o arrastra el marcador para ajustar el punto exacto.</Muted>
+          <Muted>{t("Toca el mapa o arrastra el marcador para ajustar el punto exacto.")}</Muted>
         </>
       )}
     </View>

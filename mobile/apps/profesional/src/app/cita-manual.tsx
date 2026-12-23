@@ -19,6 +19,7 @@ import {
   Screen,
   styles,
   supabase,
+  t,
   useSession,
   zonedInstant,
   type Mode,
@@ -56,12 +57,12 @@ export default function ManualAppointment() {
   return (
     <Screen>
       <Card>
-        <Field label="Nombre del cliente" value={form.name} onChangeText={(name) => setForm({ ...form, name })} />
-        <Field label="Teléfono (opcional)" keyboardType="phone-pad" value={form.phone} onChangeText={(phone) => setForm({ ...form, phone })} />
+        <Field label={t("Nombre del cliente")} value={form.name} onChangeText={(name) => setForm({ ...form, name })} />
+        <Field label={t("Teléfono (opcional)")} keyboardType="phone-pad" value={form.phone} onChangeText={(phone) => setForm({ ...form, phone })} />
       </Card>
-      <Text style={styles.label}>Servicio</Text>
+      <Text style={styles.label}>{t("Servicio")}</Text>
       <Row style={{ flexWrap: "wrap" }}>
-        <Chip label="Sin servicio" on={!form.service} onPress={() => setForm({ ...form, service: "" })} />
+        <Chip label={t("Sin servicio")} on={!form.service} onPress={() => setForm({ ...form, service: "" })} />
         {services.map((s) => (
           <Chip
             key={s.id}
@@ -71,7 +72,7 @@ export default function ManualAppointment() {
           />
         ))}
       </Row>
-      <Text style={styles.label}>Día</Text>
+      <Text style={styles.label}>{t("Día")}</Text>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
         {days.map((d) => (
           <Chip key={d} label={dayLabel(d)} on={d === day} onPress={() => setForm({ ...form, day: d })} />
@@ -79,30 +80,30 @@ export default function ManualAppointment() {
       </ScrollView>
       <Card>
         <Row>
-          <Field label="Hora" value={form.time} onChangeText={(time) => setForm({ ...form, time })} style={{ minWidth: 90 }} />
-          <Field label="Minutos" keyboardType="number-pad" placeholder="60" value={form.duration} onChangeText={(duration) => setForm({ ...form, duration })} style={{ minWidth: 90 }} />
-          <Field label="Precio" keyboardType="decimal-pad" value={form.price} onChangeText={(price) => setForm({ ...form, price })} style={{ minWidth: 90 }} />
+          <Field label={t("Hora")} value={form.time} onChangeText={(time) => setForm({ ...form, time })} style={{ minWidth: 90 }} />
+          <Field label={t("Minutos")} keyboardType="number-pad" placeholder="60" value={form.duration} onChangeText={(duration) => setForm({ ...form, duration })} style={{ minWidth: 90 }} />
+          <Field label={t("Precio")} keyboardType="decimal-pad" value={form.price} onChangeText={(price) => setForm({ ...form, price })} style={{ minWidth: 90 }} />
         </Row>
-        {service && <Muted>Duración del servicio: {minutes(service.duration_min)}</Muted>}
+        {service && <Muted>{t("Duración del servicio: {duracion}", { duracion: minutes(service.duration_min) })}</Muted>}
         <Row style={{ flexWrap: "wrap" }}>
           {pro.modes.map((m) => (
-            <Chip key={m} label={`${MODE_ICON[m]} ${MODE_LABEL[m]}`} on={mode === m} onPress={() => setMode(m)} />
+            <Chip key={m} label={`${MODE_ICON[m]} ${t(MODE_LABEL[m])}`} on={mode === m} onPress={() => setMode(m)} />
           ))}
         </Row>
-        {mode === "domicilio" && <Field label="Dirección" value={form.address} onChangeText={(address) => setForm({ ...form, address })} />}
-        <Field label="Notas" multiline value={form.notes} onChangeText={(notes) => setForm({ ...form, notes })} />
+        {mode === "domicilio" && <Field label={t("Dirección")} value={form.address} onChangeText={(address) => setForm({ ...form, address })} />}
+        <Field label={t("Notas")} multiline value={form.notes} onChangeText={(notes) => setForm({ ...form, notes })} />
         <ErrorText>{error}</ErrorText>
         <Button
-          title="Guardar cita"
+          title={t("Guardar cita")}
           onPress={async () => {
             setError("");
-            if (form.name.trim().length < 2) return setError("Escribe el nombre del cliente.");
+            if (form.name.trim().length < 2) return setError(t("Escribe el nombre del cliente."));
             const hour = normalizeTime(form.time);
-            if (!hour) return setError("Escribe la hora como 10:30.");
+            if (!hour) return setError(t("Escribe la hora como 10:30."));
             const duration = form.duration.trim() ? Math.round(Number(form.duration)) : null;
-            if (duration !== null && !(duration >= 10 && duration <= 720)) return setError("La duración va de 10 a 720 minutos.");
+            if (duration !== null && !(duration >= 10 && duration <= 720)) return setError(t("La duración va de 10 a 720 minutos."));
             const price = form.price.trim() ? Number(form.price.replace(",", ".")) : null;
-            if (price !== null && (Number.isNaN(price) || price < 0)) return setError("Escribe un precio válido.");
+            if (price !== null && (Number.isNaN(price) || price < 0)) return setError(t("Escribe un precio válido."));
             const { error } = await supabase().rpc("pro_book", {
               p_starts_at: zonedInstant(day, hour, pro.timezone),
               p_service: form.service || null,
@@ -118,7 +119,7 @@ export default function ManualAppointment() {
             router.back();
           }}
         />
-        <Text style={{ color: C.muted, fontSize: 12 }}>Puede quedar fuera de tu horario, pero no encimarse con otra cita.</Text>
+        <Text style={{ color: C.muted, fontSize: 12 }}>{t("Puede quedar fuera de tu horario, pero no encimarse con otra cita.")}</Text>
       </Card>
     </Screen>
   );

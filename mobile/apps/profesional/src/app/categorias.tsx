@@ -8,12 +8,14 @@ import {
   Field,
   H2,
   Loading,
+  localName,
   Muted,
   parentsOf,
   Pill,
   Row,
   Screen,
   supabase,
+  t,
   useCategories,
   usePlanLimit,
   useSession,
@@ -66,13 +68,13 @@ export default function Categories() {
   }, [pro, loadRequests]);
 
   if (!pro || !value) return <Loading />;
-  const nameOf = (id: string | null) => categories.find((c) => c.id === id)?.name ?? "";
+  const nameOf = (id: string | null) => localName(categories.find((c) => c.id === id));
 
   const sendRequest = async () => {
     if (!ask) return;
     setAskError("");
-    if (ask.name.trim().length < 2) return setAskError(ask.parent ? "Escribe la especialidad." : "Escribe tu profesión.");
-    if (!ask.parent && ask.note.trim().length < 5) return setAskError("Cuéntanos en pocas palabras qué haces.");
+    if (ask.name.trim().length < 2) return setAskError(ask.parent ? t("Escribe la especialidad.") : t("Escribe tu profesión."));
+    if (!ask.parent && ask.note.trim().length < 5) return setAskError(t("Cuéntanos en pocas palabras qué haces."));
     const { error } = await supabase()
       .from("category_requests")
       .insert({
@@ -84,25 +86,27 @@ export default function Categories() {
     if (error) return setAskError(dbError(error));
     setAsk(null);
     await loadRequests();
-    Alert.alert("Enviada", "La revisamos y te avisamos cuando la agreguemos.");
+    Alert.alert(t("Enviada"), t("La revisamos y te avisamos cuando la agreguemos."));
   };
 
   return (
     <Screen>
-      <Muted>Elige dónde te encuentran. Una subcategoría (por ejemplo Abogados → Penal) te pone también en su categoría.</Muted>
+      <Muted>{t("Elige dónde te encuentran. Una subcategoría (por ejemplo Abogados → Penal) te pone también en su categoría.")}</Muted>
       {limit != null && (
         <Muted>
-          Tu plan te deja aparecer en {limit} {limit === 1 ? "categoría" : "categorías"} (llevas {value.length}).
+          {limit === 1
+            ? t("Tu plan te deja aparecer en 1 categoría (llevas {n}).", { n: value.length })
+            : t("Tu plan te deja aparecer en {limite} categorías (llevas {n}).", { limite: limit, n: value.length })}
         </Muted>
       )}
       <CategoryPicker value={value} onChange={setValue} />
       <ErrorText>{error}</ErrorText>
       <Button
-        title="Guardar"
+        title={t("Guardar")}
         onPress={async () => {
           setError("");
-          if (value.length === 0) return setError("Elige al menos una categoría.");
-          if (limit != null && value.length > limit) return setError(`Tu plan permite ${limit} categorías; quita alguna o mejora tu plan en Más → Plan.`);
+          if (value.length === 0) return setError(t("Elige al menos una categoría."));
+          if (limit != null && value.length > limit) return setError(t("Tu plan permite {limite} categorías; quita alguna o mejora tu plan en Más → Plan.", { limite: limit }));
           const db = supabase().from("pro_categories");
           const removed = await db
             .delete()
@@ -121,26 +125,26 @@ export default function Categories() {
       />
 
       <Card>
-        <H2>¿No encuentras tu profesión o especialidad?</H2>
-        <Muted>Escríbela y el equipo de Akos la agrega. Te avisamos cuando ya aparezcas en ella.</Muted>
+        <H2>{t("¿No encuentras tu profesión o especialidad?")}</H2>
+        <Muted>{t("Escríbela y el equipo de Akos la agrega. Te avisamos cuando ya aparezcas en ella.")}</Muted>
         {ask ? (
           <View style={{ gap: 10 }}>
-            <Text style={{ fontWeight: "600" }}>¿Qué quieres agregar?</Text>
+            <Text style={{ fontWeight: "600" }}>{t("¿Qué quieres agregar?")}</Text>
             <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
-              <Chip label="Una profesión nueva" on={ask.parent === null} onPress={() => setAsk({ ...ask, parent: null })} />
+              <Chip label={t("Una profesión nueva")} on={ask.parent === null} onPress={() => setAsk({ ...ask, parent: null })} />
               {parentsOf(categories).map((p) => (
-                <Chip key={p.id} label={`Especialidad en ${p.name}`} on={ask.parent === p.id} onPress={() => setAsk({ ...ask, parent: p.id })} />
+                <Chip key={p.id} label={t("Especialidad en {categoria}", { categoria: localName(p) })} on={ask.parent === p.id} onPress={() => setAsk({ ...ask, parent: p.id })} />
               ))}
             </View>
             <Field
-              label={ask.parent ? `Especialidad en ${nameOf(ask.parent)}` : "Tu profesión"}
-              placeholder={ask.parent ? "Ej.: Agrario" : "Ej.: Reparación de celulares"}
+              label={ask.parent ? t("Especialidad en {categoria}", { categoria: nameOf(ask.parent) }) : t("Tu profesión")}
+              placeholder={ask.parent ? t("Ej.: Agrario") : t("Ej.: Reparación de celulares")}
               value={ask.name}
               onChangeText={(name) => setAsk({ ...ask, name })}
             />
             <Field
-              label={ask.parent ? "Nota (opcional)" : "¿Qué haces?"}
-              placeholder="Ej.: Reparación de celulares — arreglo pantallas y baterías de celulares y tablets"
+              label={ask.parent ? t("Nota (opcional)") : t("¿Qué haces?")}
+              placeholder={t("Ej.: Reparación de celulares — arreglo pantallas y baterías de celulares y tablets")}
               multiline
               value={ask.note}
               onChangeText={(note) => setAsk({ ...ask, note })}
@@ -148,24 +152,24 @@ export default function Categories() {
             <ErrorText>{askError}</ErrorText>
             <Row>
               <View style={{ flex: 1 }}>
-                <Button title="Cancelar" variant="outline" onPress={() => setAsk(null)} />
+                <Button title={t("Cancelar")} variant="outline" onPress={() => setAsk(null)} />
               </View>
               <View style={{ flex: 1 }}>
-                <Button title="Enviar" onPress={sendRequest} />
+                <Button title={t("Enviar")} onPress={sendRequest} />
               </View>
             </Row>
           </View>
         ) : (
-          <Button title="Pedir una nueva" variant="outline" icon="add-circle-outline" onPress={() => setAsk({ parent: null, name: "", note: "" })} />
+          <Button title={t("Pedir una nueva")} variant="outline" icon="add-circle-outline" onPress={() => setAsk({ parent: null, name: "", note: "" })} />
         )}
         {requests.map((r) => (
           <View key={r.id} style={{ gap: 2, paddingTop: 8 }}>
             <Row style={{ justifyContent: "space-between" }}>
               <Text style={{ fontWeight: "600", flex: 1 }}>{r.parent_id ? `${nameOf(r.parent_id)} · ${r.name}` : r.name}</Text>
-              <Pill label={STATUS[r.status].label} tone={STATUS[r.status].tone} />
+              <Pill label={t(STATUS[r.status].label)} tone={STATUS[r.status].tone} />
             </Row>
             <Muted>
-              Enviada el {dateShort(r.created_at)}
+              {t("Enviada el {fecha}", { fecha: dateShort(r.created_at) })}
               {r.admin_note ? ` · ${r.admin_note}` : ""}
             </Muted>
           </View>
