@@ -41,15 +41,17 @@ export default function Verification() {
   const [rows, setRows] = useState<Row[] | null>(null);
   const [cats, setCats] = useState<Category[]>([]);
   const [filter, setFilter] = useState<Filter>("pendientes");
+  const [loadError, setLoadError] = useState("");
 
   const load = useCallback(async () => {
-    const { data } = await supabase()
+    const { data, error } = await supabase()
       .from("pros")
       .select(
-        "id, name, headline, kind, avatar_path, verified, no_specialty, license, city, created_at, owner:profiles(full_name, email), pro_categories(category_id), pro_documents!inner(status)",
+        "id, name, headline, kind, avatar_path, verified, no_specialty, license, city, created_at, owner:profiles!pros_owner_id_fkey(full_name, email), pro_categories(category_id), pro_documents!inner(status)",
       )
       .order("created_at", { ascending: true })
       .limit(500);
+    setLoadError(error ? error.message : "");
     setRows((data ?? []) as Row[]);
   }, []);
 
@@ -99,7 +101,9 @@ export default function Verification() {
       ) : list.length === 0 ? (
         <Empty
           title={
-            filter === "pendientes"
+            loadError
+              ? `No se pudo cargar: ${loadError}`
+              : filter === "pendientes"
               ? "No hay documentos por revisar"
               : "Sin resultados"
           }

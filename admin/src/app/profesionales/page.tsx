@@ -47,7 +47,7 @@ function Pros() {
   const load = useCallback(async () => {
     const { data } = await supabase()
       .from("pros")
-      .select("*, owner:profiles(full_name, email, blocked), pro_categories(category_id)")
+      .select("*, owner:profiles!pros_owner_id_fkey(full_name, email, blocked), pro_categories(category_id)")
       .order("created_at", { ascending: false })
       .limit(1000);
     setRows((data ?? []) as Row[]);

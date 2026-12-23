@@ -27,7 +27,7 @@ export default function Users() {
   const [open, setOpen] = useState<Row | null>(null);
 
   const load = useCallback(async () => {
-    let query = supabase().from("profiles").select("*, pros(id, name, suspended)").order("created_at", { ascending: false }).limit(300);
+    let query = supabase().from("profiles").select("*, pros!pros_owner_id_fkey(id, name, suspended)").order("created_at", { ascending: false }).limit(300);
     const text = q.trim().replace(/[,()%]/g, "");
     if (text) query = query.or(`full_name.ilike.%${text}%,email.ilike.%${text}%,phone.ilike.%${text}%`);
     if (filter === "bloqueados") query = query.eq("blocked", true);
