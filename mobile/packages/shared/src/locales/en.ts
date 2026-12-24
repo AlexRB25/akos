@@ -123,4 +123,8 @@ export const en: Record<string, string> = {
   Cancelar: "Cancel",
   Borrar: "Delete",
   "No se pudo borrar": "Couldn't delete",
+  Traducido: "Translated",
+  Original: "Original",
+  "Ver original": "See original",
+  "Ver traducción": "See translation",
 };

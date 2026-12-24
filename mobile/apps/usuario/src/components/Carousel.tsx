@@ -1,4 +1,4 @@
-import { C, distance, mediaUrl, supabase, t, type CarouselItem, type NearbyPromo } from "@akos/shared";
+import { C, distance, mediaUrl, supabase, t, TranslatedText, type CarouselItem, type NearbyPromo } from "@akos/shared";
 import { Image } from "expo-image";
 import { useRouter } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -102,13 +102,9 @@ export function Carousel({ lat, lng }: { lat: number | undefined; lng: number | 
                 {item.pro_name ? ` · ${item.pro_name}` : ""}
                 {item.distance_km != null && item.source === "promo" ? ` · ${distance(item.distance_km)}` : ""}
               </Text>
-              <Text style={{ color: "#fff", fontSize: 17, fontWeight: "900" }} numberOfLines={1}>
-                {item.title}
-              </Text>
+              <TranslatedText kind={item.source} id={item.id} field="title" text={item.title} style={{ color: "#fff", fontSize: 17, fontWeight: "900" }} numberOfLines={1} />
               {!!item.body && (
-                <Text style={{ color: "rgba(255,255,255,0.9)", fontSize: 12 }} numberOfLines={1}>
-                  {item.body}
-                </Text>
+                <TranslatedText kind={item.source} id={item.id} field="body" text={item.body} style={{ color: "rgba(255,255,255,0.9)", fontSize: 12 }} numberOfLines={1} />
               )}
             </View>
           </Pressable>

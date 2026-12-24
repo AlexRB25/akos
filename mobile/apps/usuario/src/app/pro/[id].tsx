@@ -1,44 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
-import {
-  mapsEnabled,
-  Avatar,
-  Button,
-  C,
-  Card,
-  categoryLabel,
-  dateShort,
-  dbError,
-  Empty,
-  ErrorText,
-  Field,
-  H1,
-  H2,
-  hhmm,
-  Loading,
-  mediaUrl,
-  minutes,
-  MODE_ICON,
-  MODE_LABEL,
-  Muted,
-  Pill,
-  priceLabel,
-  Row,
-  Screen,
-  SectionTitle,
-  Sheet,
-  Stars,
-  supabase,
-  t,
-  useCategories,
-  useSession,
-  WEEKDAYS,
-  whatsappNumber,
-  type ProCard,
-  type ProHour,
-  type ProPhoto,
-  type ReviewCard,
-  type Service,
-} from "@akos/shared";
+import { mapsEnabled, Avatar, Button, C, Card, categoryLabel, dateShort, dbError, Empty, ErrorText, Field, H1, H2, hhmm, Loading, mediaUrl, minutes, MODE_ICON, MODE_LABEL, Muted, Pill, priceLabel, Row, Screen, SectionTitle, Sheet, Stars, supabase, t, useCategories, useSession, WEEKDAYS, whatsappNumber, type ProCard, type ProHour, type ProPhoto, type ReviewCard, type Service, TranslatedText, styles } from "@akos/shared";
 import { Image } from "expo-image";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
@@ -149,7 +110,7 @@ export default function ProProfile() {
             </View>
             {pro.verified && <Ionicons name="checkmark-circle" size={22} color={C.info} />}
           </Row>
-          {!!pro.headline && <Text style={{ color: C.text, fontSize: 15 }}>{pro.headline}</Text>}
+          {!!pro.headline && <TranslatedText kind="pro" id={pro.id} field="headline" text={pro.headline} style={{ color: C.text, fontSize: 15 }} />}
           <Row style={{ flexWrap: "wrap" }}>
             <Stars value={pro.rating_avg} count={pro.rating_count} size={14} />
             {pro.featured && <Pill label={t("Destacado")} tone="brand" />}
@@ -214,7 +175,7 @@ export default function ProProfile() {
         {!!pro.about && (
           <Card>
             <H2>{t("Acerca de")}</H2>
-            <Text style={{ color: C.text, lineHeight: 21 }}>{pro.about}</Text>
+            <TranslatedText kind="pro" id={pro.id} field="about" text={pro.about} style={{ color: C.text, lineHeight: 21 }} note />
           </Card>
         )}
 
@@ -242,14 +203,14 @@ export default function ProProfile() {
               }}
             >
               <View style={{ flex: 1, gap: 2 }}>
-                <Text style={{ fontWeight: "700", color: C.text, fontSize: 15 }}>{s.name}</Text>
+                <TranslatedText kind="service" id={s.id} field="name" text={s.name} style={{ fontWeight: "700", color: C.text, fontSize: 15 }} />
                 <Muted>
                   {minutes(s.duration_min)} · {s.modes.map((m) => MODE_ICON[m]).join(" ")}
                 </Muted>
               </View>
               <Text style={{ fontWeight: "700", color: C.text }}>{priceLabel(s.price_type, s.price)}</Text>
             </Row>
-            {!!s.description && <Muted>{s.description}</Muted>}
+            {!!s.description && <TranslatedText kind="service" id={s.id} field="description" text={s.description} style={styles.muted} note />}
             {pro.listed !== false && <Button small title={t("Agendar")} variant="dark" onPress={() => book(s.id)} />}
           </Card>
         ))}
@@ -307,7 +268,7 @@ export default function ProProfile() {
               </View>
               <Text style={{ color: C.gold }}>{"★".repeat(r.rating)}</Text>
             </Row>
-            {!!r.comment && <Text style={{ color: C.text }}>{r.comment}</Text>}
+            {!!r.comment && <TranslatedText kind="review" id={r.id} field="comment" text={r.comment} style={{ color: C.text }} note />}
             {!!r.reply && (
               <View
                 style={{
@@ -317,7 +278,7 @@ export default function ProProfile() {
                 }}
               >
                 <Text style={{ fontWeight: "600", color: C.text, fontSize: 12 }}>{t("Respuesta de {nombre}", { nombre: pro.name })}</Text>
-                <Muted>{r.reply}</Muted>
+                <TranslatedText kind="review" id={r.id} field="reply" text={r.reply} style={styles.muted} note />
               </View>
             )}
           </Card>

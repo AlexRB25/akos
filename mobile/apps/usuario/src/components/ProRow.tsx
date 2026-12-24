@@ -1,5 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
-import { Avatar, C, categoryNameLocal, distance, MODE_ICON, money, Muted, Pill, Row, Stars, styles, t, useCategories, type Mode } from "@akos/shared";
+import { Avatar, C, categoryNameLocal, distance, MODE_ICON, money, Muted, Pill, Row, Stars, styles, t, useCategories, useTranslation, type Mode } from "@akos/shared";
 import { Pressable, Text, View } from "react-native";
 
 export type ProRowData = {
@@ -22,6 +22,7 @@ export type ProRowData = {
 /** Tarjeta de un profesional en la lista, en favoritos y en la vista previa del mapa. */
 export function ProRow({ row, onPress, right }: { row: ProRowData; onPress: () => void; right?: React.ReactNode }) {
   const categories = useCategories();
+  const headline = useTranslation("pro", row.id, "headline", row.headline) ?? row.headline;
   return (
     <Pressable onPress={onPress} style={[styles.card, { flexDirection: "row", gap: 12 }, row.featured && { borderColor: C.brand, borderWidth: 1.5 }]}>
       <Avatar path={row.avatar_path} name={row.name} size={56} />
@@ -34,7 +35,7 @@ export function ProRow({ row, onPress, right }: { row: ProRowData; onPress: () =
         </Row>
         {!!row.headline && (
           <Muted style={{ color: C.text }} numberOfLines={1}>
-            {row.headline}
+            {headline}
           </Muted>
         )}
         {row.categories && row.categories.length > 0 && <Muted numberOfLines={1}>{row.categories.slice(0, 3).map((name) => categoryNameLocal(categories, name)).join(" · ")}</Muted>}

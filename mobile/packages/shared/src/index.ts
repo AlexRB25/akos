@@ -12,5 +12,6 @@ export * from "./referral";
 export * from "./screens";
 export * from "./session";
 export * from "./supabase";
+export * from "./translate";
 export * from "./types";
 export * from "./ui";

@@ -1,4 +1,4 @@
-import { Avatar, Button, C, Card, dateShort, dbError, Empty, ErrorText, Field, Loading, Muted, Row, Screen, Sheet, Stars, supabase, t, useSession, type ReviewCard } from "@akos/shared";
+import { Avatar, Button, C, Card, dateShort, dbError, Empty, ErrorText, Field, Loading, Muted, Row, Screen, Sheet, Stars, supabase, t, TranslatedText, useSession, type ReviewCard } from "@akos/shared";
 import { useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
 import { Text, View } from "react-native";
@@ -43,7 +43,7 @@ export default function Reviews() {
             </View>
             <Text style={{ color: C.gold }}>{"★".repeat(r.rating)}</Text>
           </Row>
-          {!!r.comment && <Text style={{ color: C.text }}>{r.comment}</Text>}
+          {!!r.comment && <TranslatedText kind="review" id={r.id} field="comment" text={r.comment} style={{ color: C.text }} note />}
           {!!r.reply && (
             <View style={{ backgroundColor: C.background, borderRadius: 10, padding: 10 }}>
               <Text style={{ fontWeight: "600", color: C.text, fontSize: 12 }}>{t("Tu respuesta")}</Text>
