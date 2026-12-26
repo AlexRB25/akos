@@ -53,12 +53,33 @@ export const weekdayOf = (day: string) => new Date(`${day}T12:00:00Z`).getUTCDay
 export const dayLabel = (day: string) =>
   new Date(`${day}T12:00:00Z`).toLocaleDateString(locale(), { timeZone: "UTC", weekday: "short", day: "numeric", month: "short" });
 
+/** Diferencia (ms) entre la hora de una zona y UTC en un instante; con formatToParts, que sí funciona en Android (Hermes). */
+function zoneOffset(at: number, tz: string) {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: tz,
+    hourCycle: "h23",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+  }).formatToParts(new Date(at));
+  const get = (type: string) => Number(parts.find((p) => p.type === type)?.value ?? 0);
+  return Date.UTC(get("year"), get("month") - 1, get("day"), get("hour") % 24, get("minute"), get("second")) - Math.floor(at / 1000) * 1000;
+}
+
 /** El instante UTC de una hora local en una zona ("2026-12-20", "10:30", "America/Mexico_City"). */
 export function zonedInstant(day: string, hhmmValue: string, tz = DEFAULT_TZ) {
-  const guess = new Date(`${day}T${hhmmValue}:00Z`);
-  const local = new Date(guess.toLocaleString("en-US", { timeZone: tz }));
-  const utc = new Date(guess.toLocaleString("en-US", { timeZone: "UTC" }));
-  return new Date(guess.getTime() + (utc.getTime() - local.getTime())).toISOString();
+  const [y, m, d] = day.split("-").map(Number);
+  const [h, min] = hhmmValue.split(":").map(Number);
+  const guess = Date.UTC(y, m - 1, d, h, min);
+  if (!Number.isFinite(guess)) throw new Error(`Fecha no válida: ${day} ${hhmmValue}`);
+  let at = guess - zoneOffset(guess, tz);
+  // Cambio de horario: se ajusta con la diferencia del instante ya corregido.
+  const second = guess - zoneOffset(at, tz);
+  if (second !== at) at = second;
+  return new Date(at).toISOString();
 }
 
 export const hhmm = (value: string) => value.slice(0, 5);

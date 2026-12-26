@@ -5,7 +5,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Alert, Pressable, Switch, Text, View } from "react-native";
 
 import { t } from "./i18n";
-import { LanguageCard } from "./language";
+import { LanguageCard, LanguageSwitch } from "./language";
 import { dateShort, time } from "./format";
 import { appFor } from "./location";
 import { unregisterPush } from "./push";
@@ -24,6 +24,7 @@ export function SignInScreen({ intro }: { intro: string }) {
 
   return (
     <Screen>
+      <LanguageSwitch />
       <H1>{t("Bienvenido a Akos")}</H1>
       <Muted>{intro}</Muted>
       {!supabaseConfigured() && <ErrorText>{t("Falta configurar Supabase en el archivo .env.")}</ErrorText>}
@@ -82,6 +83,7 @@ export function SignUpScreen({ intro }: { intro: string }) {
 
   return (
     <Screen>
+      <LanguageSwitch />
       <H1>{t("Crear cuenta")}</H1>
       <Muted>{intro}</Muted>
       <Card>

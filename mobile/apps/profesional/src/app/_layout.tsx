@@ -1,7 +1,7 @@
 import "@/lib/config";
 import "@/locales";
 
-import { C, SessionProvider, initLanguage, t, useLanguage, usePushNotifications, useSession } from "@akos/shared";
+import { C, SessionProvider, initLanguage, t, useLanguage, usePushNotifications, useReturnAfterLanguageChange, useSession } from "@akos/shared";
 import { Stack, useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useEffect, useState } from "react";
@@ -9,6 +9,7 @@ import { useEffect, useState } from "react";
 function Navigator() {
   const { session } = useSession();
   const router = useRouter();
+  useReturnAfterLanguageChange();
   // Avisos (data.url de la web) → pantallas de esta app.
   usePushNotifications(session?.user.id, (data) => {
     if (data.url === "/profesional/agenda") router.push("/");

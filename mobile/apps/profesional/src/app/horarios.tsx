@@ -96,13 +96,20 @@ export default function Hours() {
     const t1 = offForm.fromTime.trim() ? normalizeTime(offForm.fromTime) : "00:00";
     const t2 = offForm.toTime.trim() ? normalizeTime(offForm.toTime) : null;
     if (!t1 || (offForm.toTime.trim() && !t2)) return setOffError(t("Escribe las horas como 14:00."));
-    const starts = zonedInstant(from, t1, tz);
-    const ends = t2 ? zonedInstant(to, t2, tz) : zonedInstant(addDays(to, 1), "00:00", tz);
+    let starts: string;
+    let ends: string;
+    try {
+      starts = zonedInstant(from, t1, tz);
+      ends = t2 ? zonedInstant(to, t2, tz) : zonedInstant(addDays(to, 1), "00:00", tz);
+    } catch {
+      return setOffError(t("Escribe las fechas como 2026-12-24."));
+    }
     if (ends <= starts) return setOffError(t("El final es antes del inicio."));
     const { error } = await supabase().from("time_off").insert({ pro_id: pro.id, starts_at: starts, ends_at: ends, reason: offForm.reason.trim() });
     if (error) return setOffError(dbError(error));
     setOffForm({ from: "", to: "", fromTime: "", toTime: "", reason: "" });
     await load();
+    Alert.alert(t("Listo"), t("Día libre guardado: en ese tiempo nadie te puede agendar."));
   };
 
   return (

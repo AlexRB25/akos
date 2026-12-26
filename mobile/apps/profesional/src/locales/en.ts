@@ -446,4 +446,5 @@ export const en: Record<string, string> = {
   "Cédula profesional o certificados (opcional)": "Professional license or certificates (optional)",
   "Cédula": "License",
   "Certificado": "Certificate",
+  "Día libre guardado: en ese tiempo nadie te puede agendar.": "Day off saved: nobody can book you during that time.",
 };
