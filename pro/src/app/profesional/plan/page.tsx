@@ -52,7 +52,7 @@ export default function PlanPage() {
             <Link href="/profesional/creditos" className="btn">
               <Coins className="size-4" /> Créditos ({pro.credits ?? 0})
             </Link>
-            {paid && pro.plan_until && <ActionButton onAction={() => go("/api/stripe/portal", {})}>Administrar pagos</ActionButton>}
+            {paid && pro.plan_until && <ActionButton onAction={() => go("/api/stripe/portal", {})}>Administrar o cancelar plan</ActionButton>}
           </>
         }
       />
@@ -103,7 +103,7 @@ export default function PlanPage() {
           );
         })}
       </div>
-      <p className="mt-4 text-xs text-muted">Pagos seguros con Stripe. Cancela cuando quieras desde «Administrar pagos»; el plan sigue activo hasta el fin del periodo pagado.</p>
+      <p className="mt-4 text-xs text-muted">Pagos seguros con Stripe. Cancela cuando quieras desde «Administrar o cancelar plan»; el plan sigue activo hasta el fin del periodo pagado.</p>
     </>
   );
 }

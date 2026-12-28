@@ -1,15 +1,17 @@
 import { Ionicons } from "@expo/vector-icons";
-import { C, t } from "@akos/shared";
+import { C, languageScreenLayout, useLanguage, t } from "@akos/shared";
 import { Tabs } from "expo-router";
 import type { ColorValue } from "react-native";
 
 export default function TabsLayout() {
+  useLanguage(); // repinta los títulos de las pestañas al cambiar el idioma
   const icon = (name: keyof typeof Ionicons.glyphMap) =>
     function TabIcon({ color, size }: { color: ColorValue; size: number }) {
       return <Ionicons name={name} color={color as string} size={size} />;
     };
   return (
     <Tabs
+      screenLayout={languageScreenLayout}
       screenOptions={{
         tabBarActiveTintColor: C.brand,
         tabBarInactiveTintColor: C.muted,

@@ -302,7 +302,7 @@ export const en: Record<string, string> = {
   "mes": "month",
   "Prioridad en las búsquedas": "Priority in searches",
   "Contratar {plan}": "Subscribe to {plan}",
-  "Administrar pagos": "Manage payments",
+  "Administrar o cancelar plan": "Manage or cancel plan",
   "Pagos seguros con Stripe. Cancela cuando quieras; el plan sigue activo hasta el fin del periodo pagado.": "Secure payments with Stripe. Cancel anytime; the plan stays active until the end of the paid period.",
   "Tu prueba gratis": "Your free trial",
   "Tu plan Gratis no vence: sigues apareciendo en el mapa.": "Your Free plan doesn't expire: you keep appearing on the map.",

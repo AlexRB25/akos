@@ -111,7 +111,7 @@ export default function PlanScreen() {
           </Card>
         );
       })}
-      {paid && pro.plan_until && <Button title={t("Administrar pagos")} variant="outline" icon="card-outline" onPress={openWeb} />}
+      {paid && pro.plan_until && <Button title={t("Administrar o cancelar plan")} variant="outline" icon="card-outline" onPress={openWeb} />}
       <Muted style={{ fontSize: 12 }}>
         {t("Pagos seguros con Stripe. Cancela cuando quieras; el plan sigue activo hasta el fin del periodo pagado.")}
       </Muted>

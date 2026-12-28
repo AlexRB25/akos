@@ -19,7 +19,7 @@ export async function POST(request: Request) {
 
   const { data: billing } = await adminClient().from("billing").select("status").eq("pro_id", pro.id).maybeSingle();
   if (billing && ["active", "trialing", "past_due"].includes(billing.status)) {
-    return fail(409, "Ya tienes una suscripción. Cámbiala desde «Administrar pagos».");
+    return fail(409, "Ya tienes una suscripción. Cámbiala desde «Administrar o cancelar plan».");
   }
 
   const customer = await stripeCustomer(pro.id, pro.email, pro.name);

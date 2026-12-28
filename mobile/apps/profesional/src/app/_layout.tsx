@@ -1,7 +1,7 @@
 import "@/lib/config";
 import "@/locales";
 
-import { C, SessionProvider, initLanguage, t, useLanguage, usePushNotifications, useReturnAfterLanguageChange, useSession } from "@akos/shared";
+import { C, SessionProvider, initLanguage, languageScreenLayout, t, useLanguage, usePushNotifications, useSession } from "@akos/shared";
 import { Stack, useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useEffect, useState } from "react";
@@ -9,7 +9,6 @@ import { useEffect, useState } from "react";
 function Navigator() {
   const { session } = useSession();
   const router = useRouter();
-  useReturnAfterLanguageChange();
   // Avisos (data.url de la web) → pantallas de esta app.
   usePushNotifications(session?.user.id, (data) => {
     if (data.url === "/profesional/agenda") router.push("/");
@@ -21,6 +20,7 @@ function Navigator() {
   });
   return (
     <Stack
+      screenLayout={languageScreenLayout}
       screenOptions={{
         headerStyle: { backgroundColor: C.surface },
         headerTintColor: C.text,
@@ -49,8 +49,8 @@ function Navigator() {
 }
 
 export default function RootLayout() {
-  // Idioma guardado en Ajustes (o el del teléfono). Al cambiarlo se vuelve a pintar toda la navegación.
-  const lang = useLanguage();
+  // Idioma guardado en Ajustes (o el del teléfono). Al cambiarlo se repintan los títulos y el contenido de las pantallas.
+  useLanguage();
   const [ready, setReady] = useState(false);
   useEffect(() => {
     void initLanguage().finally(() => setReady(true));
@@ -59,7 +59,7 @@ export default function RootLayout() {
   return (
     <SessionProvider>
       <StatusBar style="dark" />
-      <Navigator key={lang} />
+      <Navigator />
     </SessionProvider>
   );
 }

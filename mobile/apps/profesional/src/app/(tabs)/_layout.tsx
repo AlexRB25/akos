@@ -1,9 +1,10 @@
 import { Ionicons } from "@expo/vector-icons";
-import { C, Loading, t, useSession } from "@akos/shared";
+import { C, languageScreenLayout, useLanguage, Loading, t, useSession } from "@akos/shared";
 import { Redirect, Tabs, useRouter } from "expo-router";
 import { Pressable, type ColorValue } from "react-native";
 
 export default function TabsLayout() {
+  useLanguage(); // repinta los títulos de las pestañas al cambiar el idioma
   const { session, pro, loading } = useSession();
   const router = useRouter();
   if (loading) return <Loading />;
@@ -16,6 +17,7 @@ export default function TabsLayout() {
     };
   return (
     <Tabs
+      screenLayout={languageScreenLayout}
       screenOptions={{
         tabBarActiveTintColor: C.brand,
         tabBarInactiveTintColor: C.muted,
