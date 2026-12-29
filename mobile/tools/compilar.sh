@@ -28,8 +28,8 @@ KS_PASS=$(clave "P12_${APP^^}_CLAVE"); [ -n "$KS_PASS" ] || { echo "Falta P12_${
 export KS_PASS
 export EXPO_PUBLIC_SUPABASE_URL=$(clave SUPABASE_URL)
 export EXPO_PUBLIC_SUPABASE_KEY=$(clave SUPABASE_PUBLISHABLE_KEY)
-export EXPO_PUBLIC_WEB_URL=https://akos-neon.vercel.app
-export EXPO_PUBLIC_PRO_URL=https://akos-pro.vercel.app
+export EXPO_PUBLIC_WEB_URL=https://www.akos.com.mx
+export EXPO_PUBLIC_PRO_URL=https://pro.akos.com.mx
 export GOOGLE_MAPS_API_KEY=$(clave GOOGLE_MAPS_API_KEY)
 export EAS_PROJECT_ID=$(clave "EAS_PROJECT_ID_${APP^^}")
 [ -n "$EXPO_PUBLIC_SUPABASE_URL" ] && [ -n "$EXPO_PUBLIC_SUPABASE_KEY" ] || { echo "Faltan las llaves de Supabase en K-odi"; exit 1; }
