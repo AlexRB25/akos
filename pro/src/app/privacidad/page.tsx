@@ -24,7 +24,13 @@ export default function Privacy() {
         <h2>Con quién los compartimos</h2>
         <p>Con el profesional con quien agendas. Los pagos de suscripción de los profesionales los procesa Stripe; no guardamos datos de tarjetas.</p>
         <h2>Tus derechos</h2>
-        <p>Puedes corregir tus datos en tu perfil o borrar tu cuenta y sus datos desde ahí mismo.</p>
+        <p>
+          Puedes corregir tus datos en tu perfil o borrar tu cuenta y sus datos desde ahí mismo o en{" "}
+          <a className="font-semibold text-brand" href="/eliminar-cuenta">
+            Eliminar mi cuenta
+          </a>
+          .
+        </p>
       </main>
       <SiteFooter />
     </>
